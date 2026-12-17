@@ -1,0 +1,31 @@
+# TODO
+
+- [x] Supabase MCP authenticated (CLI). Needs a NEW session in the project folder to be usable.
+- [x] Moved to C:\Users\mrtan\aria\site.
+- [ ] Open a NEW Claude Code session in C:\Users\mrtan\aria\site so the Supabase MCP loads (approve "Use this MCP server").
+- [ ] `git init` + first commit when the user wants version control.
+- [ ] Apply `supabase/migrations/20261217000000_init.sql` to project kuxqxtcxmivxeztqlxzk; run security advisors.
+- [ ] Auth (e-posta + Google) with @supabase/ssr; protect `/app`.
+- [x] Studio wired to real /api/video (Claude plan + Higgsfield). Chat itself is still rule-based (no /api/chat yet).
+- [ ] Browser end-to-end test of photo upload → video in /app (costs ~$0.32).
+- [ ] `/app` on mobile: content panel is hidden below md — add a tab switch between chat and posts.
+- [x] Higgsfield + Anthropic keys in .env.local, verified.
+- [x] First real video made ($0.315, Kling 2.5).
+- [ ] Audio layer: voiceover script field in videoPlan + Turkish TTS vendor comparison + music library + ffmpeg mux.
+- [ ] Crop/pad input photos to 9:16 before upload (Kling 2.5 follows photo ratio; first video came out 3:4).
+- [ ] User: stale invalid ANTHROPIC_API_KEY in Windows user env (401) — remove or replace it; put a valid key in .env.local.
+- [ ] `/api/generate` route using lib/higgsfield + credit deduction/refund; `model_prices` table; daily margin alert.
+- [ ] User creates `.env.local` from `.env.example` (Anthropic key too).
+- [ ] Optional: `npx skills add supabase/agent-skills` (Supabase agent skills; not installed yet).
+
+- [x] Brand name chosen: Aria (`brand` in `src/config/site.ts`).
+- [ ] Check "Aria" trademark (TÜRKPATENT) and domain availability; set real support email + company line.
+- [ ] Replace placeholder testimonials with real, consented customer quotes (before launch).
+- [ ] Replace gradient gallery cards with your own post images (`public/sites/landing/`).
+- [ ] Add a real logo SVG (currently text logo in `Logo.tsx`).
+- [ ] Wire the hero brief form + "Giriş Yap" to a real app/signup URL (`brand.appUrl`).
+- [x] Pricing section (`Pricing.tsx`, data `plans` + `agencyPlan` in site.ts).
+- [ ] Set real prices (current TL prices are placeholders, not Clara's) and wire "Şimdi Başla" to checkout.
+- [ ] Language switcher (TR button is visual only).
+- [ ] Legal pages (Kullanım Şartları, Gizlilik, İade, Kabul Edilebilir Kullanım).
+- [ ] Optional: og:image, sitemap/robots, analytics.
