@@ -175,4 +175,4 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
   ffmpeg, fonts, music.
 - /api/health/video → {ffmpeg, captions, fonts} (sadece evet/hayır). Yerelde üçü de true.
 - Kilit mesajı: "Video üretimi çok yakında açılıyor…".
-- Commit STAGED ama yapılmadı: auto mode commit+push+deploy adımını kullanıcı onayına bıraktı.
+- Kullanıcı onayıyla commit bce4d4e → origin + `vercel deploy --prod`. CANLI /api/health/video → ffmpeg, captions, fonts: true.

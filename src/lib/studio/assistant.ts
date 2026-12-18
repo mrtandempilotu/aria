@@ -3,6 +3,7 @@
  * Sohbetin kendisi henüz kurallı; ileride `/api/chat` (Claude) ile serbest sohbete dönecek.
  */
 import { brand } from "@/config/site";
+import { shrinkPhotos } from "./shrinkImage";
 
 export const BRIEF_STORAGE_KEY = "aria:brief";
 
@@ -53,7 +54,8 @@ async function readJson<T>(res: Response): Promise<T> {
 
 export async function startVideo(photos: File[], business: string, request: string): Promise<VideoStart> {
   const form = new FormData();
-  photos.forEach((photo) => form.append("photos", photo));
+  const ready = await shrinkPhotos(photos);
+  ready.forEach((photo) => form.append("photos", photo));
   form.set("business", business);
   form.set("request", request);
   return readJson<VideoStart>(await fetch("/api/video", { method: "POST", body: form }));

@@ -6,7 +6,8 @@ import { generationAccess } from "@/lib/studio/access";
 import { claimRefund, readJob, updateJob, uploadFinishedVideo, usesDatabase, type StoredJob } from "@/lib/studio/jobStore";
 import { mixVideoFilePath, stitchClips } from "@/lib/studio/videoStitcher";
 
-export const maxDuration = 120;
+// Klip indirme + dış ses + ffmpeg birleştirme + Storage yüklemesi (Vercel: en fazla 300 sn).
+export const maxDuration = 300;
 
 const TERMINAL = new Set(["completed", "failed", "nsfw", "canceled"]);
 
