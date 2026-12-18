@@ -39,7 +39,7 @@ export type VideoStart = {
   clipCount: number;
   model: string;
   usd: number;
-  plan: { scene: string; hook: string; caption: string; hashtags: string[]; callToAction: string };
+  plan: { scene: string; hook: string; caption: string; hashtags: string[]; callToAction: string; voiceover?: string };
 };
 
 async function readJson<T>(res: Response): Promise<T> {

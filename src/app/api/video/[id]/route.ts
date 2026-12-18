@@ -45,7 +45,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ status: failStatus, videoUrl: null });
     }
 
-    await stitchClips(id, clipUrls);
+    await stitchClips(id, clipUrls, {
+      voiceover: mix.voiceover,
+      musicMood: mix.musicMood,
+      titleText: mix.titleText,
+      endText: mix.endText,
+    });
     await saveMixJob({ ...mix, status: "completed" });
     return NextResponse.json({ status: "completed", videoUrl: `/api/video/${id}/file` });
   } catch (error) {

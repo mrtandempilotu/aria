@@ -4,6 +4,10 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { RequestStatus } from "@/lib/higgsfield/client";
+import { synthesizeSpeechWithTimestamps, ttsConfigured, type SpokenWord } from "@/lib/elevenlabs/client";
+import { buildAss, hasCaptions } from "@/lib/studio/captions";
+import { pickMusicTrack } from "@/lib/studio/musicLibrary";
+import type { MusicMood } from "@/lib/studio/videoPlan";
 
 const execFileAsync = promisify(execFile);
 
@@ -12,9 +16,20 @@ export type MixJob = {
   requestIds: string[];
   status: RequestStatus;
   createdAt: string;
+  /** Arkadan okunacak dış ses metni (varsa ElevenLabs ile seslendirilip eklenir). */
+  voiceover?: string;
+  /** Arka plan müziği türü (kütüphanede parça yoksa müziksiz devam edilir). */
+  musicMood?: MusicMood;
+  /** Başta gösterilecek başlık ve sondaki kapanış yazısı. */
+  titleText?: string;
+  endText?: string;
 };
 
 const VALID_JOB_ID = /^[\w-]{8,64}$/;
+
+/** Çıktı biçimi: dikey 9:16 (Instagram Reels / TikTok / Shorts). */
+export const OUTPUT_WIDTH = 720;
+export const OUTPUT_HEIGHT = 1280;
 const inFlightStitches = new Map<string, Promise<string>>();
 
 function resolveSiteRoot(): string {
@@ -38,6 +53,27 @@ function resolveFfmpegBin(): string {
   return existsSync(winDefault) ? winDefault : "ffmpeg";
 }
 
+function resolveFfprobeBin(): string {
+  if (process.env.FFPROBE_PATH) return process.env.FFPROBE_PATH;
+  const winDefault = "C:\\ffmpeg\\bin\\ffprobe.exe";
+  return existsSync(winDefault) ? winDefault : "ffprobe";
+}
+
+async function videoDurationSeconds(file: string): Promise<number> {
+  const { stdout } = await execFileAsync(resolveFfprobeBin(), [
+    "-v",
+    "error",
+    "-show_entries",
+    "format=duration",
+    "-of",
+    "default=nw=1:nk=1",
+    file,
+  ]);
+  const seconds = Number.parseFloat(stdout.trim());
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("Video süresi okunamadı.");
+  return seconds;
+}
+
 export function mixVideoFilePath(jobId: string): string {
   assertValidJobId(jobId);
   return path.join(jobsDir(), `${jobId}.mp4`);
@@ -59,10 +95,21 @@ export async function readMixJob(jobId: string): Promise<MixJob | null> {
 }
 
 /**
- * Bir veya birden fazla Higgsfield klibini indirir, yatay 1280x720 (16:9) biçiminde
+ * Bir veya birden fazla Higgsfield klibini indirir, dikey 720x1280 (9:16) biçiminde
  * normalize edip FFmpeg ile tek bir MP4 videosunda birleştirir.
  */
-export async function stitchClips(jobId: string, clipUrls: string[]): Promise<string> {
+export type FinishOptions = {
+  voiceover?: string;
+  musicMood?: MusicMood;
+  titleText?: string;
+  endText?: string;
+};
+
+export async function stitchClips(
+  jobId: string,
+  clipUrls: string[],
+  opts: FinishOptions = {},
+): Promise<string> {
   assertValidJobId(jobId);
   if (clipUrls.length === 0) throw new Error("Birleştirilecek klip bulunamadı.");
 
@@ -91,9 +138,15 @@ export async function stitchClips(jobId: string, clipUrls: string[]): Promise<st
 
       const tempOut = path.join(workDir, "merged.mp4");
       const inputArgs = clipPaths.flatMap((file) => ["-i", file]);
+      // Dikey kareye sığmayan klipte siyah bant yerine aynı görüntünün bulanık hâli arka planı doldurur.
+      const W = OUTPUT_WIDTH;
+      const H = OUTPUT_HEIGHT;
       const scales = clipPaths.map(
         (_, i) =>
-          `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,format=yuv420p[v${i}]`,
+          `[${i}:v]fps=30,setsar=1,split=2[bg${i}][fg${i}];` +
+          `[bg${i}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=20:2,eq=brightness=-0.08[bgb${i}];` +
+          `[fg${i}]scale=${W}:${H}:force_original_aspect_ratio=decrease[fgs${i}];` +
+          `[bgb${i}][fgs${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v${i}]`,
       );
       const filterComplex =
         clipPaths.length === 1
@@ -118,7 +171,8 @@ export async function stitchClips(jobId: string, clipUrls: string[]): Promise<st
         tempOut,
       ]);
 
-      await rename(tempOut, outPath);
+      const finalOut = await finishVideo(workDir, tempOut, opts);
+      await rename(finalOut, outPath);
       return outPath;
     } finally {
       await rm(workDir, { recursive: true, force: true }).catch(() => undefined);
@@ -128,4 +182,117 @@ export async function stitchClips(jobId: string, clipUrls: string[]): Promise<st
 
   inFlightStitches.set(jobId, task);
   return task;
+}
+
+const VOICE_OFFSET = 0.3;
+
+/**
+ * Son adım (tek ffmpeg geçişi): dış ses + arka plan müziği + yazılar (başlık, kelime kelime altyazı, kapanış).
+ * Müzik kısık çalar, dış ses konuşurken daha da kısılır (sidechain ducking), başta açılıp sonda kapanır.
+ * Bir parça yoksa ya da başarısızsa elde olanla devam edilir: video zaten ücretli üretildi, iş bozulmasın.
+ */
+async function finishVideo(workDir: string, videoPath: string, opts: FinishOptions): Promise<string> {
+  let voicePath: string | null = null;
+  let words: SpokenWord[] = [];
+  if (opts.voiceover?.trim() && ttsConfigured()) {
+    try {
+      const speech = await synthesizeSpeechWithTimestamps(opts.voiceover);
+      voicePath = path.join(workDir, "voice.mp3");
+      await writeFile(voicePath, speech.audio);
+      words = speech.words;
+    } catch (error) {
+      console.error("[videoStitcher] seslendirme üretilemedi, sessiz devam:", error);
+      voicePath = null;
+    }
+  }
+  const musicPath = opts.musicMood ? pickMusicTrack(opts.musicMood) : null;
+
+  try {
+    // Not: sonsuz apad + -shortest, videoyla bitmiyor; süreyi sabit veriyoruz.
+    const duration = await videoDurationSeconds(videoPath);
+    const captionInput = {
+      width: OUTPUT_WIDTH,
+      height: OUTPUT_HEIGHT,
+      duration,
+      title: opts.titleText,
+      endText: opts.endText,
+      words,
+      voiceOffset: VOICE_OFFSET,
+    };
+    const withText = hasCaptions(captionInput);
+    if (!voicePath && !musicPath && !withText) return videoPath;
+
+    const d = duration.toFixed(3);
+    const fadeOutStart = Math.max(0, duration - 1.5).toFixed(3);
+    const inputs = ["-i", videoPath];
+    const filters: string[] = [];
+    let voiceIdx = -1;
+    let musicIdx = -1;
+    if (voicePath) {
+      voiceIdx = inputs.length / 2;
+      inputs.push("-i", voicePath);
+    }
+    if (musicPath) {
+      musicIdx = inputs.length / 2;
+      // Parça videodan kısaysa başa sarıp devam etsin.
+      inputs.push("-stream_loop", "-1", "-i", musicPath);
+    }
+
+    if (withText) {
+      // ass dosyası çalışma klasöründe; ffmpeg'i oradan çalıştırınca Windows yol kaçışı gerekmez.
+      await writeFile(path.join(workDir, "captions.ass"), buildAss(captionInput), "utf8");
+      filters.push("[0:v]ass=captions.ass[vout]");
+    }
+    if (voicePath) {
+      filters.push(
+        `[${voiceIdx}:a]aformat=channel_layouts=stereo,adelay=${VOICE_OFFSET * 1000}:all=1,apad=whole_dur=${d}[voice]`,
+      );
+    }
+    if (musicPath) {
+      filters.push(
+        `[${musicIdx}:a]aformat=channel_layouts=stereo,atrim=0:${d},asetpts=N/SR/TB,` +
+          `afade=t=in:d=0.8,afade=t=out:st=${fadeOutStart}:d=1.5,volume=${voicePath ? "0.35" : "0.8"}[music]`,
+      );
+    }
+    let audioLabel: string | null = null;
+    if (voicePath && musicPath) {
+      filters.push(
+        "[voice]asplit=2[vmix][vkey]",
+        "[music][vkey]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[ducked]",
+        "[vmix][ducked]amix=inputs=2:duration=first:normalize=0[mix]",
+      );
+      audioLabel = "[mix]";
+    } else if (voicePath) {
+      audioLabel = "[voice]";
+    } else if (musicPath) {
+      audioLabel = "[music]";
+    }
+
+    const out = path.join(workDir, "final.mp4");
+    const videoArgs = withText
+      ? ["-map", "[vout]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+      : ["-map", "0:v", "-c:v", "copy"];
+    const audioArgs = audioLabel ? ["-map", audioLabel, "-c:a", "aac", "-b:a", "160k"] : ["-an"];
+
+    await execFileAsync(
+      resolveFfmpegBin(),
+      [
+        "-y",
+        ...inputs,
+        ...(filters.length > 0 ? ["-filter_complex", filters.join(";")] : []),
+        ...videoArgs,
+        ...audioArgs,
+        "-t",
+        d,
+        "-movflags",
+        "+faststart",
+        out,
+      ],
+      { cwd: workDir },
+    );
+    return out;
+  } catch (error) {
+    console.error("[videoStitcher] ses/müzik/yazı eklenemedi, sade video kullanılıyor:", error);
+    return videoPath;
+  }
 }

@@ -50,3 +50,9 @@ temp/
 
 # üretilen test videoları
 /output
+
+# Kişisel test fotoğrafı (yüzü tanınan kişiler) — depoya girmez
+/bilardo.jpg
+# Suno müzik dosyaları: depo görünürlüğü netleşene kadar depoya girmez (klasör yapısı .gitkeep ile kalır)
+/assets/music/**/*.mp3
+/assets/music/**/*.wav

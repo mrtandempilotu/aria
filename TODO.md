@@ -11,7 +11,13 @@
 - [ ] `/app` on mobile: content panel is hidden below md — add a tab switch between chat and posts.
 - [x] Higgsfield + Anthropic keys in .env.local, verified.
 - [x] First real video made ($0.315, Kling 2.5).
-- [ ] Audio layer: voiceover script field in videoPlan + Turkish TTS vendor comparison + music library + ffmpeg mux.
+- [x] Audio layer (voiceover): ElevenLabs chosen (2026-12-17). videoPlan.voiceover (Turkish, <=12 words per 5 s clip) + no-talking rule; src/lib/elevenlabs/client.ts; videoStitcher.addVoiceover muxes it (fixed -t duration; silent fallback if no key/error).
+- [x] ElevenLabs key added + Starter plan bought (40k chars/month).
+- [ ] Test first voiced video end to end; pick the Turkish voice by ear; measure real ElevenLabs cost.
+- [x] Music mixing code (mood in plan, ducking, fades) — done 2026-12-17.
+- [x] Suno take 2 downloaded → assets/music/enerjik/aria-enerjik-gokyuzu.mp3 (1 download credit). TODO later: fill other moods (sicak, luks, sakin, eglenceli), 2+ each.
+- [ ] Check Suno terms: using Premier tracks inside customers' ad videos (SaaS) is OK.
+- [ ] First paragliding video with voice + music.
 - [ ] Crop/pad input photos to 9:16 before upload (Kling 2.5 follows photo ratio; first video came out 3:4).
 - [ ] User: stale invalid ANTHROPIC_API_KEY in Windows user env (401) — remove or replace it; put a valid key in .env.local.
 - [ ] `/api/generate` route using lib/higgsfield + credit deduction/refund; `model_prices` table; daily margin alert.
@@ -29,3 +35,7 @@
 - [ ] Language switcher (TR button is visual only).
 - [ ] Legal pages (Kullanım Şartları, Gizlilik, İade, Kabul Edilebilir Kullanım).
 - [ ] Optional: og:image, sitemap/robots, analytics.
+- [x] On-screen text: title + karaoke captions + closing card (2026-12-18).
+- [ ] Bundle a free commercial font (e.g. Montserrat/Poppins, OFL) in assets/fonts + fontsdir for production servers.
+- [x] Output is vertical 9:16 720x1280 with blurred fill (user decision 2026-12-18).
+- [ ] Replace stock gallery photos with real Aria customer videos/posts (with consent) once available.

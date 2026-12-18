@@ -1,11 +1,13 @@
+import Image from "next/image";
 import { ArrowUp, Camera, Mic, Phone, Plus, Video } from "lucide-react";
 import { brand, chatMessages } from "@/config/site";
 import { cn } from "@/lib/utils";
 
+// "İstanbul'da yemek turları" örneği — Unsplash lisanslı stok fotoğraflar (public/images/food-tour).
 const thumbs = [
-  "linear-gradient(135deg,#d9b38c,#8a5a3b)",
-  "linear-gradient(135deg,#a8c686,#557a3a)",
-  "linear-gradient(135deg,#e6a57e,#7a3e2b)",
+  { src: "/images/food-tour/kahvalti.jpg", bg: "linear-gradient(135deg,#d9b38c,#8a5a3b)" },
+  { src: "/images/food-tour/kebap.jpg", bg: "linear-gradient(135deg,#a8c686,#557a3a)" },
+  { src: "/images/food-tour/baklava.jpg", bg: "linear-gradient(135deg,#e6a57e,#7a3e2b)" },
 ];
 
 export function PromptVisual() {
@@ -17,7 +19,9 @@ export function PromptVisual() {
           <Plus className="h-4 w-4 text-[#e1306c]" />
         </span>
         {thumbs.map((t) => (
-          <span key={t} className="h-11 w-11 rounded-lg" style={{ background: t }} />
+          <span key={t.src} className="relative h-11 w-11 overflow-hidden rounded-lg" style={{ background: t.bg }}>
+            <Image src={t.src} alt="" fill sizes="44px" className="object-cover" />
+          </span>
         ))}
         <span className="btn-brand ml-auto flex h-11 w-11 items-center justify-center rounded-xl">
           <ArrowUp className="h-5 w-5" />
@@ -28,18 +32,18 @@ export function PromptVisual() {
 }
 
 const reels = [
-  "linear-gradient(170deg,#f4c9a8,#c07a52)",
-  "linear-gradient(170deg,#c8d9a0,#6a8f3c)",
-  "linear-gradient(170deg,#e8cfa8,#9a6b3a)",
-  "linear-gradient(170deg,#b9d4e6,#5d86a8)",
-  "linear-gradient(170deg,#f6c3c9,#c0566b)",
+  { src: "/images/food-tour/kahvalti.jpg", bg: "linear-gradient(170deg,#f4c9a8,#c07a52)" },
+  { src: "/images/food-tour/kebap.jpg", bg: "linear-gradient(170deg,#c8d9a0,#6a8f3c)" },
+  { src: "/images/food-tour/baklava.jpg", bg: "linear-gradient(170deg,#e8cfa8,#9a6b3a)" },
+  { src: "/images/food-tour/bogaz.jpg", bg: "linear-gradient(170deg,#b9d4e6,#5d86a8)" },
+  { src: "/images/food-tour/cay.jpg", bg: "linear-gradient(170deg,#f6c3c9,#c0566b)" },
 ];
 
 export function ScheduleVisual() {
   return (
     <div className="flex w-full flex-col items-center">
       <div className="flex w-full items-end justify-center">
-        {reels.map((bg, i) => (
+        {reels.map((reel, i) => (
           <div
             key={i}
             className={cn("-ml-6 w-[110px] shrink-0 overflow-hidden rounded-xl bg-white shadow-[0_10px_30px_rgba(0,0,0,0.18)] first:ml-0 sm:w-[140px]", i === reels.length - 1 && "w-[130px] sm:w-[170px]")}
@@ -49,7 +53,12 @@ export function ScheduleVisual() {
               <span className="h-4 w-4 rounded-full" style={{ backgroundImage: "var(--brand-gradient)" }} />
               <span className="text-[10px] font-medium">yemek_turlari</span>
             </div>
-            <div className={cn("w-full", i === reels.length - 1 ? "h-[200px] sm:h-[240px]" : "h-[150px] sm:h-[180px]")} style={{ background: bg }} />
+            <div
+              className={cn("relative w-full", i === reels.length - 1 ? "h-[200px] sm:h-[240px]" : "h-[150px] sm:h-[180px]")}
+              style={{ background: reel.bg }}
+            >
+              <Image src={reel.src} alt="" fill sizes="170px" className="object-cover" />
+            </div>
           </div>
         ))}
       </div>

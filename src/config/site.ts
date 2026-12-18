@@ -60,25 +60,27 @@ export type GalleryPost = {
   title: string;
   kicker: string;
   badge?: string;
-  /** CSS background (gradient) — kendi görsellerinizle değiştirin */
+  /** Fotoğraf yüklenene kadar / fotoğraf yoksa görünen CSS arka plan (gradient). */
   bg: string;
+  /** Kart fotoğrafı (public/ altında). Unsplash lisanslı stok fotoğraflar — gerçek müşteri işleri gelince değiştirin. */
+  image?: string;
   dark?: boolean;
   tall?: boolean;
 };
 
 export const galleryPosts: GalleryPost[] = [
-  { kicker: "Düğünler · Kurumsal · Özel Davetler", title: "Her Konuğu Etkileyin", bg: "linear-gradient(160deg,#3b2417,#9a5b2e 60%,#e0a367)", dark: true },
-  { kicker: "Butik Fitness Kulübü", title: "Son Teknoloji", badge: "Ücretsiz deneme haftası", bg: "linear-gradient(170deg,#111,#2c2c2c 55%,#c9a227)", dark: true, tall: true },
-  { kicker: "Gayrimenkul", title: "İlk Gösterimden Satışa Kadar", bg: "linear-gradient(170deg,#c8d7e6,#7f9bb3 50%,#2f4858)", dark: true, tall: true },
-  { kicker: "Sağlıklı Yaşam", title: "Rutininizi Yenileyin", bg: "linear-gradient(170deg,#fbe9e7,#f4c7c3 60%,#8b2e3c)" },
-  { kicker: "Sınırlı Süre", title: "Tüm Takılarda %20 İndirim", badge: "Bugün", bg: "linear-gradient(170deg,#f6efe9,#d9c5b2 55%,#6b2fa3)" },
-  { kicker: "Evcil Dostlar", title: "Puppy Love Koleksiyonu", bg: "linear-gradient(170deg,#4b7b3a,#2d5226 60%,#173016)", dark: true, tall: true },
-  { kicker: "Pizzeria", title: "₺299 Dev Boy Fırsatı", badge: "Hafta sonu", bg: "linear-gradient(170deg,#ffcf3f,#e83a2e 65%,#8c1b13)", dark: true },
-  { kicker: "Yamaç Paraşütü", title: "Gökyüzünde Bir Gün", bg: "linear-gradient(170deg,#7ed0f0,#2f8fd0 55%,#0f4c81)", dark: true, tall: true },
-  { kicker: "Kafe", title: "Yeni Sezon Lezzetleri", bg: "linear-gradient(170deg,#f3e5d0,#c99a6b 60%,#5b3a21)", dark: true },
-  { kicker: "Diş Kliniği", title: "Gülüşünüzü Tasarlayın", bg: "linear-gradient(170deg,#e8f6f8,#a9dde6 55%,#1f6f8b)", dark: true, tall: true },
-  { kicker: "Kuaför", title: "Kış Saç Bakım Paketi", bg: "linear-gradient(170deg,#2a1a2e,#6d3a6e 55%,#d58bd0)", dark: true },
-  { kicker: "Otel", title: "Denize Sıfır Hafta Sonu", bg: "linear-gradient(170deg,#fff3d6,#7cc6d6 55%,#1d5e7a)", dark: true, tall: true },
+  { kicker: "Düğünler · Kurumsal · Özel Davetler", title: "Her Konuğu Etkileyin", image: "/images/showcase/davet.jpg", bg: "linear-gradient(160deg,#3b2417,#9a5b2e 60%,#e0a367)", dark: true },
+  { kicker: "Butik Fitness Kulübü", title: "Son Teknoloji", image: "/images/showcase/fitness.jpg", badge: "Ücretsiz deneme haftası", bg: "linear-gradient(170deg,#111,#2c2c2c 55%,#c9a227)", dark: true, tall: true },
+  { kicker: "Gayrimenkul", title: "İlk Gösterimden Satışa Kadar", image: "/images/showcase/gayrimenkul.jpg", bg: "linear-gradient(170deg,#c8d7e6,#7f9bb3 50%,#2f4858)", dark: true, tall: true },
+  { kicker: "Sağlıklı Yaşam", title: "Rutininizi Yenileyin", image: "/images/showcase/saglikli-yasam.jpg", bg: "linear-gradient(170deg,#fbe9e7,#f4c7c3 60%,#8b2e3c)" },
+  { kicker: "Sınırlı Süre", title: "Tüm Takılarda %20 İndirim", image: "/images/showcase/taki.jpg", badge: "Bugün", bg: "linear-gradient(170deg,#f6efe9,#d9c5b2 55%,#6b2fa3)" },
+  { kicker: "Evcil Dostlar", title: "Puppy Love Koleksiyonu", image: "/images/showcase/evcil.jpg", bg: "linear-gradient(170deg,#4b7b3a,#2d5226 60%,#173016)", dark: true, tall: true },
+  { kicker: "Pizzeria", title: "₺299 Dev Boy Fırsatı", image: "/images/showcase/pizza.jpg", badge: "Hafta sonu", bg: "linear-gradient(170deg,#ffcf3f,#e83a2e 65%,#8c1b13)", dark: true },
+  { kicker: "Yamaç Paraşütü", title: "Gökyüzünde Bir Gün", image: "/images/showcase/parasut.jpg", bg: "linear-gradient(170deg,#7ed0f0,#2f8fd0 55%,#0f4c81)", dark: true, tall: true },
+  { kicker: "Kafe", title: "Yeni Sezon Lezzetleri", image: "/images/showcase/kafe.jpg", bg: "linear-gradient(170deg,#f3e5d0,#c99a6b 60%,#5b3a21)", dark: true },
+  { kicker: "Diş Kliniği", title: "Gülüşünüzü Tasarlayın", image: "/images/showcase/dis-klinigi.jpg", bg: "linear-gradient(170deg,#e8f6f8,#a9dde6 55%,#1f6f8b)", dark: true, tall: true },
+  { kicker: "Kuaför", title: "Kış Saç Bakım Paketi", image: "/images/showcase/kuafor.jpg", bg: "linear-gradient(170deg,#2a1a2e,#6d3a6e 55%,#d58bd0)", dark: true },
+  { kicker: "Otel", title: "Denize Sıfır Hafta Sonu", image: "/images/showcase/otel.jpg", bg: "linear-gradient(170deg,#fff3d6,#7cc6d6 55%,#1d5e7a)", dark: true, tall: true },
 ];
 
 export type Feature = {

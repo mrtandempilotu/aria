@@ -84,3 +84,39 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
   ContentPanel plays video + caption/hashtags + download. liveGuard.ts blocks generation in production unless ARIA_LIVE_GENERATION=1
   (no auth/credits yet). demoAssistant.ts replaced by lib/studio/assistant.ts. Free paths verified (400 validation, status 200);
   full browser upload→video run not yet done by me.
+- Multi-photo (external change): each photo → one 5 s clip, stitched to 16:9 1280x720 by videoStitcher (~$0.16/photo).
+- VOICEOVER (2026-12-17): user chose ElevenLabs; no lip sync, ad-style narration only. Prices researched (per 10 s ≈170 chars):
+  ElevenLabs ~$0.014, Flash ~$0.007, Google ~$0.005, Polly neural ~$0.003 (from memory). Built: lib/elevenlabs/client.ts
+  (POST /v1/text-to-speech/{voice}, eleven_multilingual_v2, default voice George, env ELEVENLABS_VOICE_ID/MODEL_ID),
+  videoPlan.voiceover + "no one speaks to camera" rule, MixJob.voiceover, addVoiceover() mux (apad=whole_dur + -t; plain
+  apad+-shortest with -c:v copy HANGS). Silent fallback if key missing/TTS fails. Mux tested locally with a tone. Waiting on
+  user's ELEVENLABS_API_KEY.
+- ElevenLabs key in .env.local verified (2026-12-17); user bought STARTER plan (40,000 chars/month, commercial use OK).
+  Models with Turkish: eleven_v4, v4_turbo, v3, multilingual_v2, flash_v2_5. Verify script: scratchpad check-el.mjs.
+- Default voice chosen by user: Doğa (IuRRIAcbQK5AQk1XevPj) set as DEFAULT_VOICE_ID in lib/elevenlabs/client.ts. Samples in output/ses-ornekleri/.
+- MUSIC (2026-12-17): user has Suno PREMIER (commercial use; ~9k credits, 48 download credits). Library = assets/music/<mood>/
+  (moods: enerjik, sicak, luks, sakin, eglenceli; lib/studio/musicLibrary.ts, no cross-mood fallback). Planner picks
+  music_mood; videoStitcher.addAudio mixes voice + looped music (vol 0.35, sidechain ducking, fade in/out, fixed -t).
+  Tested with tone. First Suno generation "Aria - Enerjik Gökyüzü" (energetic, for a paragliding video), 2 takes:
+  cecc20ba-45c2-4215-af2b-0fb2951bbea6, d3ec779c-69d2-4064-a3f3-6f997e3d802a — user picks one, then download to assets/music/enerjik.
+- Chosen music: take 2 (d3ec779c...) → assets/music/enerjik/aria-enerjik-gokyuzu.mp3 (35 s stereo, 1 Suno download credit). Preview output/onizleme-ses-muzik.mp4 sent.
+- ON-SCREEN TEXT (2026-12-18): plan has title_text (start, top) + end_text (last 3 s, boxed, 2 lines, no invented contacts).
+  Karaoke-style word captions from ElevenLabs /with-timestamps (lib/elevenlabs/client.ts synthesizeSpeechWithTimestamps,
+  wordsFromAlignment); lib/studio/captions.ts builds ASS (3 words/line, spoken word turns yellow; font ARIA_CAPTION_FONT,
+  default "Segoe UI Black" — Windows-only, need bundled OFL font for prod). videoStitcher.finishVideo = ONE ffmpeg pass:
+  ass burn (cwd=workDir to avoid Windows path escaping) + voice + ducked music. Tested: output/onizleme-yazi-ses-muzik.mp4.
+  NOTE: stitcher outputs 16:9 1280x720 (external change) → portrait photos get black side bars; Reels/TikTok want 9:16.
+- VERTICAL 9:16 (2026-12-18, user decision): stitcher OUTPUT_WIDTH/HEIGHT = 720x1280; clips that don't fit get a blurred,
+  darkened copy as background (no black bars). captions.ts scales by min(w,h)/720, portrait margins (title 12% from top,
+  captions 22% from bottom = clear of TikTok/Reels UI). Planner told 9:16. ContentPanel player aspect-[9/16] max-h-60vh.
+  Tested → output/onizleme-dikey.mp4.
+- LANDING GALLERY PHOTOS (2026-12-18): 12 Unsplash free-license (not Unsplash+) stock photos in public/images/showcase/*.jpg
+  (720x960), wired via GalleryPost.image in config/site.ts; PostGallery renders next/image + bottom dark gradient for text.
+  Unsplash IDs: davet 1561593367-66c79c2294e6, fitness 1722925541142-5db2668ca492, gayrimenkul 1649083048770-82e8ffd80431,
+  saglikli-yasam 1506126613408-eca07ce68773, taki 1617038220319-276d3cfab638, evcil 1760615302825-900295f63a2c,
+  pizza 1565299624946-b28f40a0ae38, parasut 1783410449718-8f4968b39c36, kafe 1542372147193-a7aca54189cd,
+  dis-klinigi 1617812191081-2a24e3f30e45, kuafor 1560869713-7d0a29430803, otel 1725006136539-46bef885df06.
+  Verified on localhost. Not yet deployed to Vercel (aria-sigma-bay.vercel.app).
+- FOOD-TOUR VISUALS (2026-12-18): FeatureVisuals.tsx PromptVisual thumbs (3) + ScheduleVisual reels (5) now use Unsplash
+  photos in public/images/food-tour/ (kahvalti 1580069491658-8220b0e8722d, kebap 1555939594-58d7cb561ad1,
+  baklava 1761828122856-8703baac8e86, bogaz 1564407727371-3eece6c58961, cay 1554932058-3ca67ddb5084). Verified on localhost.

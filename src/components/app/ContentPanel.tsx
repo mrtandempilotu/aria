@@ -86,7 +86,7 @@ export function ContentPanel({ posts }: { posts: StudioPost[] }) {
             {selected ? (
               <div className="sticky top-0 overflow-hidden rounded-3xl bg-white shadow-[0_10px_40px_rgba(0,0,0,0.08)]">
                 {selected.videoUrl ? (
-                  <video key={selected.videoUrl} src={selected.videoUrl} poster={selected.imageUrl} controls autoPlay muted loop playsInline className="aspect-video w-full bg-black object-contain" />
+                  <video key={selected.videoUrl} src={selected.videoUrl} poster={selected.imageUrl} controls autoPlay muted loop playsInline className="mx-auto block aspect-[9/16] max-h-[60vh] w-full bg-black object-contain" />
                 ) : (
                   <div className="aspect-[4/5] bg-cover bg-center" style={selected.imageUrl ? { backgroundImage: `url(${selected.imageUrl})` } : { backgroundImage: "var(--brand-gradient)" }} />
                 )}

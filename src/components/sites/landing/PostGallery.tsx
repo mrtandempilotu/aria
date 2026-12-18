@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { galleryPosts, type GalleryPost } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -7,17 +8,24 @@ function PostCard({ post }: { post: GalleryPost }) {
       className={cn(
         "relative flex shrink-0 flex-col justify-end overflow-hidden rounded-[20px] p-4",
         post.tall ? "h-[320px]" : "h-[240px]",
-        post.dark ? "text-white" : "text-[#3a1420]",
+        post.dark || post.image ? "text-white" : "text-[#3a1420]",
       )}
       style={{ background: post.bg }}
     >
+      {post.image && (
+        <>
+          <Image src={post.image} alt="" fill sizes="(min-width: 640px) 230px, 45vw" className="object-cover" />
+          {/* Yazı her fotoğrafta okunsun diye alttan koyulaşan perde. */}
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+        </>
+      )}
       {post.badge && (
-        <span className="absolute right-3 top-3 max-w-[calc(100%-24px)] truncate rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-black">
+        <span className="absolute right-3 top-3 z-10 max-w-[calc(100%-24px)] truncate rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-black">
           {post.badge}
         </span>
       )}
-      <p className="text-[9px] font-semibold uppercase tracking-[0.15em] opacity-80">{post.kicker}</p>
-      <p className="mt-1 text-[22px] font-extrabold uppercase leading-[1.05] tracking-tight">{post.title}</p>
+      <p className="relative text-[9px] font-semibold uppercase tracking-[0.15em] opacity-80">{post.kicker}</p>
+      <p className="relative mt-1 text-[22px] font-extrabold uppercase leading-[1.05] tracking-tight">{post.title}</p>
     </div>
   );
 }

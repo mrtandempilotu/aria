@@ -118,7 +118,7 @@ export function Studio() {
             ? `Planım hazır, ${job.clipCount} klibi çekip tek videoda birleştiriyorum (birkaç dakika sürer)`
             : "Planım hazır, videoyu çekiyorum (yaklaşık 2 dakika sürer)";
         say(
-          `${progressText}:\n\n🎬 ${plan.scene}\n\n✍️ Paylaşım metni:\n${plan.caption}\n${plan.callToAction}\n${plan.hashtags.join(" ")}` +
+          `${progressText}:\n\n🎬 ${plan.scene}\n\n✍️ Paylaşım metni:\n${plan.caption}\n${plan.callToAction}\n${plan.hashtags.join(" ")}${plan.voiceover ? `\n\n🎙️ Dış ses:\n${plan.voiceover}` : ""}` +
             (isDev ? `\n\n(geliştirici: ${job.model}, ${job.clipCount} klip, $${job.usd.toFixed(3)})` : ""),
         );
         poll(postId, job.requestId);

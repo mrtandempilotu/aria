@@ -44,6 +44,10 @@ export type ContentLanguage = keyof typeof CONTENT_LANGUAGES;
 
 export const DEFAULT_LANGUAGE: ContentLanguage = "tr";
 
+/** Arka plan müziği türleri. Her tür için kütüphanede (assets/music/<tür>/) parçalar bulunur. */
+export const MUSIC_MOODS = ["enerjik", "sicak", "luks", "sakin", "eglenceli"] as const;
+export type MusicMood = (typeof MUSIC_MOODS)[number];
+
 export const VideoPlanSchema = z.object({
   photo_summary: z
     .string()
@@ -69,6 +73,26 @@ export const VideoPlanSchema = z.object({
     .array(z.string())
     .describe("8-12 hashtag, # ile; içerik dilinde ve hedef pazarda gerçekten aranan, yerel olanlar."),
   call_to_action: z.string().describe("İçerik dilinde: kısa harekete çağrı."),
+  voiceover: z
+    .string()
+    .describe(
+      "İçerik dilinde: videonun arkasında okunacak reklam seslendirmesi (dış ses). Her 5 sn klip için en fazla 12 kelime; düz metin, emoji/hashtag yok.",
+    ),
+  title_text: z
+    .string()
+    .describe(
+      "İçerik dilinde: videonun başında büyük yazılacak kısa başlık — genelde işletmenin adı ya da 2-5 kelimelik çarpıcı bir slogan. En fazla 32 karakter, emoji yok.",
+    ),
+  end_text: z
+    .string()
+    .describe(
+      "İçerik dilinde: son 3 saniyede ekranda kalacak kapanış yazısı, en fazla 2 kısa satır (satırları \\n ile ayır). Harekete çağrı + yalnızca anlatımda verilen iletişim bilgisi (telefon, adres, saat); verilmemişse uydurma.",
+    ),
+  music_mood: z
+    .enum(MUSIC_MOODS)
+    .describe(
+      "Arka plan müziği türü: enerjik (macera, spor, eğlence mekânı), sicak (kafe, restoran, fırın), luks (otel, kuaför, butik), sakin (spa, yoga, sağlık), eglenceli (çocuk, oyun, parti).",
+    ),
 });
 
 export type VideoPlan = z.infer<typeof VideoPlanSchema>;
@@ -98,13 +122,16 @@ model_prompt ve clip_prompts ise yalnızca video modeline gider: her zaman İngi
 clip_prompts dizisi verilen fotoğraf sayısıyla BİREBİR aynı sayıda ve aynı sırada olmalı; her eleman yalnızca kendi fotoğrafındaki sahneyi anlatmalı.
 
 Sahne (scene, model_prompt, clip_prompts) kuralları:
-- Her fotoğraf için yaklaşık 5 saniyelik, birbiriyle uyumlu akıcı birer sahne anlat (çıktı 16:9 yatay biçimde hazırlanacak).
+- Her fotoğraf için yaklaşık 5 saniyelik, birbiriyle uyumlu akıcı birer sahne anlat (çıktı dikey 9:16 Reels/TikTok biçiminde hazırlanacak; ana konu kadrajın ortasında kalsın).
 - Her klipte yalnızca O fotoğrafta gerçekten olanı canlandır. Fotoğrafta olmayan kişi, ürün, logo veya yazı ekleme.
 - Kişinin yüzünü, kıyafetini ve ürünü olduğu gibi koru; ürün net ve görünür kalsın.
 - İlk 2 saniyede belirgin bir hareketle başla (ürünle etkileşim, kameranın yaklaşması, mekânda canlılık).
 - Kamera hareketini somut söyle (slow push-in, orbit, handheld follow gibi) ve doğal, inandırıcı fizik iste.
-- Ekranda yazı, altyazı veya filigran isteme.
+- Video modelinden ekranda yazı, altyazı veya filigran isteme (yazıları biz sonradan ekliyoruz: title_text başta, konuşma altyazısı ortada, end_text sonda).
+- Videoda kimse kameraya konuşmasın; ağız/dudak hareketiyle konuşma gösterme (ses arkadan dış ses olarak eklenecek). Bunu her klip isteminde "no one speaks to camera, no talking, mouths closed or natural" gibi açıkça belirt.
 - Gerçekçi ve sıcak bir ticari reklam havası ver; abartılı efekt kullanma.
+
+Seslendirme (voiceover) bir reklam spikerinin dış sesidir: sıcak, akıcı, kısa cümleler; işletmenin adını ve en güçlü özelliğini söylesin, harekete çağrıyla bitsin. Uzunluğu video süresine sığmalı (5 sn başına en fazla 12 kelime). Sayıları ve saatleri okunduğu gibi yaz (örn. "sabah ondan gece yarısına kadar").
 
 Paylaşım metni işletmenin yerine ve müşterisine hitap etsin, samimi ve kısa yazılsın; çeviri gibi değil, o dilde doğal yazılmış gibi olsun.
 İşletmenin anlatımında olmayan kampanya, indirim, ikram, fiyat, ödül veya iddia uydurma; yalnızca verilen bilgileri kullan.
@@ -140,7 +167,7 @@ export async function planVideo(input: PlanInput, client = createAnthropicClient
             type: "text",
             text: [
               `İçerik dili: ${lang.name} (pazar: ${lang.market})`,
-              `Fotoğraf sayısı: ${photos.length} (${photos.length > 1 ? "her biri 5 sn klip, sonra 16:9 tek video olarak birleştirilecek" : "5 sn 16:9 klip"})`,
+              `Fotoğraf sayısı: ${photos.length} (${photos.length > 1 ? "her biri 5 sn klip, sonra dikey 9:16 tek video olarak birleştirilecek" : "5 sn dikey 9:16 klip"})`,
               `İşletme: ${input.business}`,
               input.request ? `Müşterinin isteği: ${input.request}` : "",
             ]

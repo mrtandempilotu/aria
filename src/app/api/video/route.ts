@@ -70,6 +70,10 @@ export async function POST(request: Request) {
       requestIds: jobs.map((j) => j.request_id),
       status: "in_progress",
       createdAt: new Date().toISOString(),
+      voiceover: plan.voiceover,
+      musicMood: plan.music_mood,
+      titleText: plan.title_text,
+      endText: plan.end_text,
     });
 
     // model_prompt / clip_prompts yalnızca sunucuda kalır; müşteriye Türkçe alanlar gider.
@@ -84,6 +88,7 @@ export async function POST(request: Request) {
         caption: plan.caption,
         hashtags: plan.hashtags,
         callToAction: plan.call_to_action,
+        voiceover: plan.voiceover,
       },
     });
   } catch (error) {
