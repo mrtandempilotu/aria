@@ -50,5 +50,10 @@
 - [ ] Gerçek bir videoyla uçtan uca test (Storage'a düşüyor mu, sayfa yenileyince görünüyor mu)
 - [x] ffmpeg-static + Montserrat (OFL) fontu (yerelde test edildi)
 - [x] Canlıda /api/health/video → ffmpeg/captions/fonts true (18 Ara)
-- [ ] Canlıyı açmak için: Vercel'e ANTHROPIC_API_KEY, HIGGSFIELD anahtarları, ELEVENLABS_API_KEY + ARIA_LIVE_GENERATION=1 (kullanıcı kararı)
+- [x] Canlı üretim AÇIK (18 Ara): anahtarlar Vercel'de, ARIA_LIVE_GENERATION=1, foto küçültme
+- [x] Canlıda ilk gerçek video testi — çalıştı
+- [x] Mobil stüdyo sekmeleri (Sohbet / Videolarım) — yayın + telefonda test bekliyor
+- [ ] Kötüye kullanım önlemi: hoş geldin kredisini düşür / hesap başına günlük sınır / Supabase'de CAPTCHA (Attack Protection)
+- [ ] Supabase Auth Site URL → https://aria-sigma-bay.vercel.app
+- [ ] Ödeme sistemi (kredi satın alma) — iyzico/Stripe
 - [ ] Müzik türleri (başka gün) + müziği canlıya taşıma kararı (Suno şartları)

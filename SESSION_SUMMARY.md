@@ -176,3 +176,16 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
 - /api/health/video → {ffmpeg, captions, fonts} (sadece evet/hayır). Yerelde üçü de true.
 - Kilit mesajı: "Video üretimi çok yakında açılıyor…".
 - Kullanıcı onayıyla commit bce4d4e → origin + `vercel deploy --prod`. CANLI /api/health/video → ffmpeg, captions, fonts: true.
+
+## 2026-12-18 — CANLI VİDEO ÜRETİMİ AÇILDI
+- Vercel production env: ANTHROPIC_API_KEY, HIGGSFIELD_API_KEY, ELEVENLABS_API_KEY (sensitive, .env.local'den gösterilmeden)
+  + ARIA_LIVE_GENERATION=1. Fonksiyon sınırı 300 sn / 2 GB (vercel inspect --json). /api/video/[id] maxDuration 300.
+- Vercel istek gövdesi sınırı ~4.5 MB → src/lib/studio/shrinkImage.ts: tarayıcıda JPEG'e küçültme (1600px/0.85, gerekirse
+  1280/0.78, 1024/0.7; toplam ≤4 MB). Test: 12 MB → 0.77 MB.
+- Commit cb375c5. Canlı: girişsiz API 401, health ffmpeg/captions/fonts true.
+- Canlıda müzik YOK (mp3'ler .vercelignore/.gitignore). Supabase Site URL hâlâ localhost (onay e-postası emailRedirectTo ile canlıya döner).
+- Risk: kayıt ücretsiz + 30 hoş geldin kredisi → sahte hesapla maliyet (~$0.60/hesap). E-posta onayı açık. İzlenmeli.
+- Canlıda gerçek video henüz denenmedi.
+- 18 Ara: canlıda ilk gerçek video ÇALIŞTI (kullanıcı onayladı; PC'de görünüyor). Mobilde sağ panel gizliydi (hidden md:block)
+  → Studio'ya mobil sekmeler: "Sohbet" / "Videolarım (n)", video hazır olunca yeşil nokta; hazır mesajı "Videolarım bölümünden".
+  Commit + deploy kullanıcı onayı bekliyor (auto mode).

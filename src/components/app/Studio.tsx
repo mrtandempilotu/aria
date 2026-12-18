@@ -35,6 +35,9 @@ export function Studio({ account, initialPosts }: { account?: StudioAccount | nu
   // Daha önce üretilmiş videolar (Supabase'den) sağ panelde görünür.
   const [posts, setPosts] = useState<StudioPost[]>(() => initialPosts ?? []);
   const [typing, setTyping] = useState(false);
+  // Telefonda iki panel yan yana sığmaz: sohbet ile videolar arasında sekme.
+  const [mobileTab, setMobileTab] = useState<"chat" | "posts">("chat");
+  const [unseenReady, setUnseenReady] = useState(false);
 
   // Olay işleyicilerinde güncel değerleri okumak için.
   const uploadsRef = useRef(uploads);
@@ -64,7 +67,8 @@ export function Studio({ account, initialPosts }: { account?: StudioAccount | nu
           }
           if (s.status === "completed" && s.videoUrl) {
             updatePost(postId, { status: "ready", videoUrl: s.videoUrl });
-            say("Videonuz hazır! 🎉 Sağdaki panelden izleyebilir, paylaşım metnini kopyalayabilirsiniz. Beğenmediğiniz bir yer olursa yazın, yeniden hazırlayayım.");
+            setUnseenReady(true);
+            say("Videonuz hazır! 🎉 \"Videolarım\" bölümünden izleyebilir, paylaşım metnini kopyalayabilirsiniz. Beğenmediğiniz bir yer olursa yazın, yeniden hazırlayayım.");
           } else {
             updatePost(postId, { status: "failed" });
             say(
@@ -233,9 +237,36 @@ export function Studio({ account, initialPosts }: { account?: StudioAccount | nu
           )}
         </div>
       </header>
+      <nav className="grid shrink-0 grid-cols-2 border-b border-black/5 bg-white text-sm font-medium md:hidden" aria-label="Stüdyo bölümleri">
+        {(
+          [
+            ["chat", "Sohbet"],
+            ["posts", `Videolarım${posts.length ? ` (${posts.length})` : ""}`],
+          ] as const
+        ).map(([tab, label]) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => {
+              setMobileTab(tab);
+              if (tab === "posts") setUnseenReady(false);
+            }}
+            aria-current={mobileTab === tab ? "page" : undefined}
+            className={`relative py-3 transition ${mobileTab === tab ? "text-black" : "text-black/45"}`}
+          >
+            {label}
+            {tab === "posts" && unseenReady && mobileTab !== "posts" && (
+              <span className="absolute top-2.5 ml-1 inline-block size-2 rounded-full bg-emerald-500" aria-label="Yeni video hazır" />
+            )}
+            {mobileTab === tab && <span className="absolute inset-x-6 bottom-0 h-0.5 rounded-full bg-black" />}
+          </button>
+        ))}
+      </nav>
       <div className="grid min-h-0 flex-1 md:grid-cols-[400px_1fr]">
-        <ChatPanel messages={messages} uploads={uploads} typing={typing} onSend={send} onAddFiles={addFiles} onRemoveUpload={removeUpload} />
-        <div className="hidden min-h-0 md:block">
+        <div className={`min-h-0 ${mobileTab === "chat" ? "block" : "hidden"} md:block`}>
+          <ChatPanel messages={messages} uploads={uploads} typing={typing} onSend={send} onAddFiles={addFiles} onRemoveUpload={removeUpload} />
+        </div>
+        <div className={`min-h-0 ${mobileTab === "posts" ? "block" : "hidden"} md:block`}>
           <ContentPanel posts={posts} />
         </div>
       </div>
