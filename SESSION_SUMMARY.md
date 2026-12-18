@@ -206,3 +206,4 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
   ≤ 0.8 (dik) → ortadan kırpıp ekranı doldur; daha geniş (yatay/kare) → bulanık arka plan (eski yöntem). Boyut ffmpeg -i
   stderr'den (videoSize). Yazılar Reels güvenli alanında: başlık üstten %16 (ızgara 3:4 kırpması içinde), altyazı alttan %30,
   iki yandan %12 (sağdaki düğme sütunu). Test (jiti ile gerçek stitchClips): dik dolduruyor, yatay bulanık, 6 sn → 4.8 sn.
+- 18 Ara: ana sayfa üst çubuğunda "Giriş Yap" telefonda da görünür (önceden yalnız hamburger menüde). 320 ve 375 px taşma yok.

@@ -118,7 +118,8 @@ export function Header() {
           <button type="button" className="hidden items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1.5 text-sm text-black/60 sm:flex" aria-label="Dil seçimi">
             <Globe className="h-5 w-5 text-sky-600" /> TR
           </button>
-          <BrandButton href={brand.appUrl} size="sm" className="hidden sm:inline-flex">Giriş Yap</BrandButton>
+          {/* Telefonda da görünür: menüyü açmadan tek dokunuşla girişe gider. */}
+          <BrandButton href={brand.appUrl} size="sm" className="whitespace-nowrap">Giriş Yap</BrandButton>
           <button type="button" className="p-2 lg:hidden" aria-label="Menüyü aç" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
             <Menu className="h-6 w-6" />
           </button>
