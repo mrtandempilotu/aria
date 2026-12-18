@@ -39,6 +39,9 @@ export type VideoStart = {
   clipCount: number;
   model: string;
   usd: number;
+  /** Bu video için düşülen kredi ve kalan bakiye (giriş sistemi kapalıyken 0 / null). */
+  credits?: number;
+  balance?: number | null;
   plan: { scene: string; hook: string; caption: string; hashtags: string[]; callToAction: string; voiceover?: string };
 };
 

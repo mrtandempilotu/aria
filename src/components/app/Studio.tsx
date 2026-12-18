@@ -26,10 +26,14 @@ const userMsg = (content: string): ChatMessage => ({ id: uid(), role: "user", co
 const POLL_MS = 5000;
 const isDev = process.env.NODE_ENV !== "production";
 
-export function Studio() {
+export type StudioAccount = { email: string | null; credits: number };
+
+export function Studio({ account, initialPosts }: { account?: StudioAccount | null; initialPosts?: StudioPost[] }) {
+  const [credits, setCredits] = useState<number | null>(account?.credits ?? null);
   const [messages, setMessages] = useState<ChatMessage[]>([assistantMsg(welcomeMessage)]);
   const [uploads, setUploads] = useState<LocalUpload[]>([]);
-  const [posts, setPosts] = useState<StudioPost[]>([]);
+  // Daha önce üretilmiş videolar (Supabase'den) sağ panelde görünür.
+  const [posts, setPosts] = useState<StudioPost[]>(() => initialPosts ?? []);
   const [typing, setTyping] = useState(false);
 
   // Olay işleyicilerinde güncel değerleri okumak için.
@@ -65,8 +69,8 @@ export function Studio() {
             updatePost(postId, { status: "failed" });
             say(
               s.status === "nsfw"
-                ? "Bu fotoğraf içerik kurallarına takıldı, video üretilemedi (kredi düşülmedi). Başka bir fotoğraf dener misiniz?"
-                : "Video üretilemedi (kredi düşülmedi). Tekrar denemek için bana yazmanız yeterli.",
+                ? "Bu fotoğraf içerik kurallarına takıldı, video üretilemedi (krediniz iade edildi). Başka bir fotoğraf dener misiniz?"
+                : "Video üretilemedi (krediniz iade edildi). Tekrar denemek için bana yazmanız yeterli.",
             );
           }
           busyRef.current = false;
@@ -80,6 +84,16 @@ export function Studio() {
     },
     [say, updatePost],
   );
+
+  // Sayfa yenilendiğinde hâlâ hazırlanan videoların takibine devam et.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    for (const p of initialPosts ?? []) {
+      if (p.status === "generating" && p.requestId) poll(p.id, p.requestId);
+    }
+  }, [initialPosts, poll]);
 
   const generate = useCallback(
     async (request: string) => {
@@ -107,6 +121,7 @@ export function Studio() {
           request,
         );
         const { plan } = job;
+        if (typeof job.balance === "number") setCredits(job.balance);
         updatePost(postId, {
           requestId: job.requestId,
           title: plan.hook.length > 40 ? "Reels videosu" : plan.hook,
@@ -203,7 +218,20 @@ export function Studio() {
             <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">Canlı · geliştirme</span>
           )}
         </div>
-        <Link href="/" className="text-sm text-black/60 hover:text-black">Ana sayfa</Link>
+        <div className="flex items-center gap-3 text-sm sm:gap-4">
+          {credits !== null && (
+            <span className="rounded-full bg-black/5 px-3 py-1 font-medium tabular-nums" title="Kalan kredi">
+              {credits} kredi
+            </span>
+          )}
+          {account?.email && <span className="hidden text-black/55 lg:inline">{account.email}</span>}
+          <Link href="/" className="hidden text-black/60 hover:text-black sm:inline">Ana sayfa</Link>
+          {account && (
+            <form action="/auth/cikis" method="post">
+              <button type="submit" className="text-black/60 hover:text-black">Çıkış</button>
+            </form>
+          )}
+        </div>
       </header>
       <div className="grid min-h-0 flex-1 md:grid-cols-[400px_1fr]">
         <ChatPanel messages={messages} uploads={uploads} typing={typing} onSend={send} onAddFiles={addFiles} onRemoveUpload={removeUpload} />

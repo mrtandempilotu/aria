@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { HIGGSFIELD_MODELS, VIDEO_MODELS, estimateUsd, submit, uploadFile } from "@/lib/higgsfield/client";
 import { planVideo, type PhotoInput, type PlanInput } from "@/lib/studio/videoPlan";
-import { liveGenerationBlocked } from "@/lib/studio/liveGuard";
-import { saveMixJob } from "@/lib/studio/videoStitcher";
+import { generationAccess } from "@/lib/studio/access";
+import { InsufficientCreditsError, VIDEO_CREDITS_PER_CLIP, refundCredits, spendCredits } from "@/lib/billing/credits";
+import { createJob } from "@/lib/studio/jobStore";
 import { PHOTO_MAX_BYTES, PHOTO_MAX_COUNT, PHOTO_MIME_TYPES, type PhotoMimeType } from "@/lib/studio/types";
 
 // Claude planı + yükleme + gönderim birkaç saniye ile bir dakika sürebilir.
@@ -11,8 +12,9 @@ export const maxDuration = 120;
 
 /** Fotoğraf(lar) + işletme bilgisi → Claude planı → Higgsfield video işleri. */
 export async function POST(request: Request) {
-  const blocked = liveGenerationBlocked();
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
+  const access = await generationAccess();
+  if (!access.ok) return access.response;
+  const { userId } = access;
 
   const form = await request.formData();
   const multi = form.getAll("photos").filter((v): v is File => v instanceof File);
@@ -34,6 +36,24 @@ export async function POST(request: Request) {
     }
   }
   if (business.length < 5) return NextResponse.json({ error: "Önce işletmenizi birkaç cümleyle anlatın." }, { status: 400 });
+
+  // Para harcayan işlerden ÖNCE kredi düşülür; bir şey ters giderse aşağıda iade edilir.
+  const credits = photos.length * VIDEO_CREDITS_PER_CLIP;
+  let balance: number | null = null;
+  if (userId) {
+    try {
+      balance = await spendCredits(userId, credits, "video");
+    } catch (error) {
+      if (error instanceof InsufficientCreditsError) {
+        return NextResponse.json(
+          { error: `Bu video için ${credits} kredi gerekiyor, bakiyeniz yetersiz.` },
+          { status: 402 },
+        );
+      }
+      console.error("[api/video] kredi", error);
+      return NextResponse.json({ error: "Kredi kontrolü yapılamadı. Lütfen tekrar deneyin." }, { status: 503 });
+    }
+  }
 
   try {
     const byteList = await Promise.all(photos.map(async (p) => new Uint8Array(await p.arrayBuffer())));
@@ -64,8 +84,10 @@ export async function POST(request: Request) {
     ]);
     const usd = estimates.reduce((sum, v) => sum + v, 0);
 
-    const requestId = `mix-${randomUUID()}`;
-    await saveMixJob({
+    // Girişli kullanıcıda iş numarası = posts.id (UUID).
+    const requestId = userId ? randomUUID() : `mix-${randomUUID()}`;
+    const title = plan.hook.length > 40 ? "Reels videosu" : plan.hook;
+    await createJob({
       jobId: requestId,
       requestIds: jobs.map((j) => j.request_id),
       status: "in_progress",
@@ -74,6 +96,13 @@ export async function POST(request: Request) {
       musicMood: plan.music_mood,
       titleText: plan.title_text,
       endText: plan.end_text,
+      ownerId: userId ?? undefined,
+      creditsCharged: userId ? credits : 0,
+    }, {
+      business,
+      title,
+      caption: `${plan.caption}\n\n${plan.call_to_action}`,
+      hashtags: plan.hashtags,
     });
 
     // model_prompt / clip_prompts yalnızca sunucuda kalır; müşteriye Türkçe alanlar gider.
@@ -82,6 +111,8 @@ export async function POST(request: Request) {
       clipCount: jobs.length,
       model: model.label,
       usd,
+      credits: userId ? credits : 0,
+      balance,
       plan: {
         scene: plan.scene,
         hook: plan.hook,
@@ -93,6 +124,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("[api/video]", error);
+    if (userId) await refundCredits(userId, credits, "refund_video_failed");
     const devDetail = process.env.NODE_ENV !== "production" && error instanceof Error ? ` (${error.message})` : "";
     return NextResponse.json(
       { error: `Video hazırlanamadı. Lütfen biraz sonra tekrar deneyin.${devDetail}` },

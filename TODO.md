@@ -39,3 +39,13 @@
 - [ ] Bundle a free commercial font (e.g. Montserrat/Poppins, OFL) in assets/fonts + fontsdir for production servers.
 - [x] Output is vertical 9:16 720x1280 with blurred fill (user decision 2026-12-18).
 - [ ] Replace stock gallery photos with real Aria customer videos/posts (with consent) once available.
+- [ ] Unify repos: connect Vercel project to mrtandempilotu/aria (needs Vercel GitHub app on that account) or move origin to one account; until then deploy with `vercel deploy --prod` from site/.
+- [x] Giriş sistemi (Supabase e-posta+şifre, /giris, proxy koruması) — kod hazır, anahtar + migration bekliyor
+- [x] Kredi düşme/iade (video başına foto×10 kredi) — kod hazır
+- [x] Migration'lar uygulandı, anahtarlar eklendi, redirect URL'leri eklendi (18 Ara)
+- [ ] Supabase Auth Site URL → https://aria-sigma-bay.vercel.app (canlıya geçince); Vercel'e Supabase env'leri (kullanıcı)
+- [ ] Uçtan uca test: kayıt → 30 kredi → video → bakiye düşer; başarısızlıkta iade
+- [ ] Google ile giriş (isteğe bağlı), şifremi unuttum
+- [x] Depolama: videolar + iş kaydı Supabase'de (posts tablosu + gizli posts kovası), eski videolar stüdyoda listeleniyor
+- [ ] Gerçek bir videoyla uçtan uca test (Storage'a düşüyor mu, sayfa yenileyince görünüyor mu)
+- [ ] Sonraki: ffmpeg çözümü (Vercel'de yok), OFL font, müzik türleri (başka gün), Vercel env'leri, sonra canlı kilit

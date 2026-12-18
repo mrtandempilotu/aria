@@ -1,0 +1,10 @@
+# Vercel CLI ile yüklemede gönderilmeyecekler (gizli anahtarlar, test çıktıları, kişisel dosyalar)
+.env*
+!.env.example
+output
+bilardo.jpg
+assets/music/**/*.mp3
+assets/music/**/*.wav
+node_modules
+.next
+.git

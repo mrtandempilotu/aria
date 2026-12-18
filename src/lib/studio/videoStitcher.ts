@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { RequestStatus } from "@/lib/higgsfield/client";
@@ -23,6 +24,10 @@ export type MixJob = {
   /** Başta gösterilecek başlık ve sondaki kapanış yazısı. */
   titleText?: string;
   endText?: string;
+  /** İşi başlatan kullanıcı (giriş sistemi kapalıyken yok) ve düşülen kredi; başarısızlıkta iade için. */
+  ownerId?: string;
+  creditsCharged?: number;
+  refunded?: boolean;
 };
 
 const VALID_JOB_ID = /^[\w-]{8,64}$/;
@@ -40,6 +45,8 @@ function resolveSiteRoot(): string {
 }
 
 function jobsDir(): string {
+  // Vercel'de yalnızca /tmp yazılabilir (geçici); kalıcı kayıt Supabase'de (jobStore).
+  if (process.env.VERCEL) return path.join(os.tmpdir(), "aria-jobs");
   return path.join(resolveSiteRoot(), "output", "jobs");
 }
 

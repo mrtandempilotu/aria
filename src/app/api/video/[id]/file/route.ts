@@ -1,16 +1,38 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
-import { liveGenerationBlocked } from "@/lib/studio/liveGuard";
+import { readJob, signedVideoUrl } from "@/lib/studio/jobStore";
 import { mixVideoFilePath } from "@/lib/studio/videoStitcher";
+import { authConfigured } from "@/lib/supabase/env";
+import { currentUser } from "@/lib/supabase/server";
 
-/** Birleştirilmiş yerel MP4 Reels dosyasını (Range desteğiyle) sunar. */
+/**
+ * Bitmiş videoyu sunar. İzlemek için üretim kilidi gerekmez, sadece giriş (kendi videosu).
+ * - Supabase'deki video → kısa süreli imzalı bağlantıya yönlendirir.
+ * - Yereldeki video → dosyayı (Range desteğiyle) akıtır.
+ */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const blocked = liveGenerationBlocked();
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
+  let userId: string | null = null;
+  if (authConfigured()) {
+    const user = await currentUser();
+    if (!user) return NextResponse.json({ error: "Devam etmek için giriş yapın." }, { status: 401 });
+    userId = user.id;
+  } else if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Giriş sistemi yapılandırılmadı." }, { status: 503 });
+  }
 
   const { id } = await params;
   if (!/^[\w-]{8,64}$/.test(id)) return NextResponse.json({ error: "Geçersiz iş numarası." }, { status: 400 });
+  const job = await readJob(id);
+  if (userId && job?.ownerId !== userId) {
+    return NextResponse.json({ error: "Video bulunamadı." }, { status: 404 });
+  }
+
+  if (job?.mediaPath) {
+    const signed = await signedVideoUrl(job.mediaPath);
+    if (!signed) return NextResponse.json({ error: "Video bulunamadı." }, { status: 404 });
+    return NextResponse.redirect(signed, { status: 302, headers: { "Cache-Control": "private, no-store" } });
+  }
 
   const filePath = mixVideoFilePath(id);
   if (!existsSync(filePath)) return NextResponse.json({ error: "Video bulunamadı." }, { status: 404 });

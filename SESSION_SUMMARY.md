@@ -120,3 +120,44 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
 - FOOD-TOUR VISUALS (2026-12-18): FeatureVisuals.tsx PromptVisual thumbs (3) + ScheduleVisual reels (5) now use Unsplash
   photos in public/images/food-tour/ (kahvalti 1580069491658-8220b0e8722d, kebap 1555939594-58d7cb561ad1,
   baklava 1761828122856-8703baac8e86, bogaz 1564407727371-3eece6c58961, cay 1554932058-3ca67ddb5084). Verified on localhost.
+- DEPLOY (2026-12-18): Vercel project "aria" (team mrtandempilots-projects, prj_kENktvxEaVr3D3TT0BJT1DLQy7ff) is git-linked
+  to github.com/mrtandempilot/aria (Vercel-created copy, now 404/private to us), NOT our origin mrtandempilotu/aria
+  (separate GitHub account). Deployed instead via Vercel CLI (logged in as mrtandempilot): local folder linked (.vercel/,
+  gitignored) + .vercelignore (excludes .env*, output, bilardo.jpg, music mp3/wav). `vercel deploy --prod --yes` → live on
+  aria-sigma-bay.vercel.app; photos 200, .env.local 404, video API still locked. .vercelignore not committed yet.
+
+## 2026-12-18 — Giriş + kredi sistemi (Faz: canlıya hazırlık 1-2)
+- Paketler: @supabase/ssr, @supabase/supabase-js, server-only.
+- src/lib/supabase/{env,client,server,admin,proxy}.ts + src/proxy.ts (Next 16 "proxy" = eski middleware):
+  oturum çerezini yeniler, girişsiz kullanıcıyı /app → /giris?next=… yollar.
+- /giris (e-posta+şifre giriş / kayıt, server actions, Türkçe hata mesajları), /auth/callback (e-posta onayı),
+  /auth/cikis (POST çıkış). Stüdyo başlığında kredi rozeti, e-posta, Çıkış.
+- Kredi: supabase/migrations/20261218000000_credits.sql → spend_credits / refund_credits (atomik, advisory lock,
+  yalnızca service_role). src/lib/billing/credits.ts: VIDEO_CREDITS_PER_CLIP = 10 (fotoğraf başına).
+  POST /api/video krediyi Claude/Higgsfield'dan ÖNCE düşer, hata olursa iade; hiç klip çıkmazsa durum
+  sorgusunda bir kez iade. Yetersizse 402. Mix job'a ownerId/creditsCharged/refunded eklendi; başkasının işi 404.
+- src/lib/studio/access.ts generationAccess(): yayında canlı kilit (ARIA_LIVE_GENERATION) + giriş şart;
+  yerelde anahtar yoksa eskisi gibi serbest.
+- YAPILDI (18 Ara): Aria projesi (kuxqxtcxmivxeztqlxzk) mrtandempilot@gmail.com hesabında; Supabase MCP bağlantısı başka hesapta
+  ("textil" org: paragliding claude, bilardo, skywalker) → izin yok. SQL'i Chrome'daki Supabase SQL Editor ile çalıştırdım (iki
+  migration birlikte, Success). Redirect URL'leri eklendi. Anahtarlar .env.local'de (sb_publishable_ / sb_secret_). Site URL hâlâ
+  http://localhost:3000 (canlıya geçince aria-sigma-bay olmalı). Doğrulama: tablolar 200, spend_credits service ile çalışıyor, public anahtarla 401.
+  Yerelde /app → /giris 307, API girişsiz 401.
+- ESKİ NOT: Supabase MCP'nin bu projeye izni yok → iki migration SQL Editor'da elle çalıştırılmalı
+  (önce 20261217000000_init.sql, sonra 20261218000000_credits.sql); .env.local'e NEXT_PUBLIC_SUPABASE_ANON_KEY ve
+  SUPABASE_SERVICE_ROLE_KEY; Supabase Auth → URL Configuration: Site URL + redirect
+  (http://localhost:3000/auth/callback, https://aria-sigma-bay.vercel.app/auth/callback).
+- Test: anahtarsız yerelde /, /app, /giris 200; typecheck+lint temiz. Anahtarlarla uçtan uca giriş testi YAPILMADI.
+
+## 2026-12-18 — Depolama Supabase'de
+- supabase/migrations/20261218010000_post_jobs.sql (Chrome SQL Editor ile UYGULANDI): posts'a title, hashtags, job jsonb,
+  credits_charged, refunded, updated_at. Kullanıcı (authenticated) job/kredi sütunlarını okuyamaz/değiştiremez (sütun bazlı grant).
+- src/lib/studio/jobStore.ts: girişli kullanıcının işi = posts satırı (id=UUID=iş no), işletme kaydı otomatik (businesses, aynı
+  anlatım tekrar kullanılır). Bitmiş MP4 → Storage `posts/<owner>/<id>.mp4` (gizli kova), yerel kopya silinir.
+  claimRefund: koşullu update ile iade tek sefer. Girişsiz yerel mod hâlâ output/jobs/*.json.
+- /api/video/[id]/file: Supabase'deki videoya 1 saatlik imzalı linke 302; izlemek için üretim kilidi gerekmez, sadece giriş.
+- /app: listMyVideos (src/lib/studio/postsQuery.ts) → eski videolar sağ panelde; "hazırlanıyor" olanların takibi devam eder.
+- Vercel'de iş klasörü os.tmpdir() (process.env.VERCEL).
+- Test (ücretsiz, örnek mp4 ile): post insert, iade kilidi (1. evet 2. hayır), upload 2.5MB, imzalı link 206 video/mp4,
+  anon posts okuyamaz (42501), public link çalışmaz; test verisi silindi. Gerçek video ile uçtan uca test YAPILMADI.
+- Hâlâ eksik (canlı için): ffmpeg Vercel'de yok → birleştirme ayrı çözüm; OFL font; müzik dosyaları; Vercel env'leri.
