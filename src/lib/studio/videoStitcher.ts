@@ -195,6 +195,8 @@ export async function stitchClips(
 }
 
 const VOICE_OFFSET = 0.3;
+/** Konuşma bittikten sonra videonun nefes alması için bırakılan süre (sn). */
+const VOICE_TAIL = 0.7;
 
 /**
  * Son adım (tek ffmpeg geçişi): dış ses + arka plan müziği + yazılar (başlık, kelime kelime altyazı, kapanış).
@@ -219,7 +221,19 @@ async function finishVideo(workDir: string, videoPath: string, opts: FinishOptio
 
   try {
     // Not: sonsuz apad + -shortest, videoyla bitmiyor; süreyi sabit veriyoruz.
-    const duration = await videoDurationSeconds(videoPath);
+    const videoDuration = await videoDurationSeconds(videoPath);
+    // Dış ses klipten uzunsa konuşma kesilmesin: video son karede durarak sesin sonuna kadar uzar.
+    let duration = videoDuration;
+    if (voicePath) {
+      try {
+        const voiceDuration = await videoDurationSeconds(voicePath);
+        duration = Math.max(videoDuration, VOICE_OFFSET + voiceDuration + VOICE_TAIL);
+      } catch {
+        const lastWordEnd = words.at(-1)?.end;
+        if (lastWordEnd) duration = Math.max(videoDuration, VOICE_OFFSET + lastWordEnd + VOICE_TAIL);
+      }
+    }
+    const extendBy = duration - videoDuration > 0.05 ? duration - videoDuration : 0;
     const captionInput = {
       width: OUTPUT_WIDTH,
       height: OUTPUT_HEIGHT,
@@ -230,7 +244,7 @@ async function finishVideo(workDir: string, videoPath: string, opts: FinishOptio
       voiceOffset: VOICE_OFFSET,
     };
     const withText = hasCaptions(captionInput);
-    if (!voicePath && !musicPath && !withText) return videoPath;
+    if (!voicePath && !musicPath && !withText && !extendBy) return videoPath;
 
     const d = duration.toFixed(3);
     const fadeOutStart = Math.max(0, duration - 1.5).toFixed(3);
@@ -248,6 +262,9 @@ async function finishVideo(workDir: string, videoPath: string, opts: FinishOptio
       inputs.push("-stream_loop", "-1", "-i", musicPath);
     }
 
+    // Video zinciri: önce (gerekirse) son kareyi dondurarak uzatma, sonra yazılar.
+    const videoChain: string[] = [];
+    if (extendBy) videoChain.push(`tpad=stop_mode=clone:stop_duration=${extendBy.toFixed(3)}`);
     if (withText) {
       // ass dosyası çalışma klasöründe; ffmpeg'i oradan çalıştırınca Windows yol kaçışı gerekmez.
       await writeFile(path.join(workDir, "captions.ass"), buildAss(captionInput), "utf8");
@@ -263,8 +280,9 @@ async function finishVideo(workDir: string, videoPath: string, opts: FinishOptio
       } catch {
         // Font klasörü yoksa sistem fontlarıyla devam.
       }
-      filters.push(`[0:v]ass=captions.ass${fontsArg}[vout]`);
+      videoChain.push(`ass=captions.ass${fontsArg}`);
     }
+    if (videoChain.length > 0) filters.unshift(`[0:v]${videoChain.join(",")}[vout]`);
     if (voicePath) {
       filters.push(
         `[${voiceIdx}:a]aformat=channel_layouts=stereo,adelay=${VOICE_OFFSET * 1000}:all=1,apad=whole_dur=${d}[voice]`,
@@ -291,7 +309,7 @@ async function finishVideo(workDir: string, videoPath: string, opts: FinishOptio
     }
 
     const out = path.join(workDir, "final.mp4");
-    const videoArgs = withText
+    const videoArgs = videoChain.length > 0
       ? ["-map", "[vout]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
       : ["-map", "0:v", "-c:v", "copy"];
     const audioArgs = audioLabel ? ["-map", audioLabel, "-c:a", "aac", "-b:a", "160k"] : ["-an"];

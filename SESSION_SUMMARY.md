@@ -188,4 +188,11 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
 - Canlıda gerçek video henüz denenmedi.
 - 18 Ara: canlıda ilk gerçek video ÇALIŞTI (kullanıcı onayladı; PC'de görünüyor). Mobilde sağ panel gizliydi (hidden md:block)
   → Studio'ya mobil sekmeler: "Sohbet" / "Videolarım (n)", video hazır olunca yeşil nokta; hazır mesajı "Videolarım bölümünden".
-  Commit + deploy kullanıcı onayı bekliyor (auto mode).
+  Commit d9fa843 yayında.
+- 18 Ara: "konuşma bitmeden kesiliyor" — sebep: çıktı süresi = klip süresi (-t), dış ses daha uzun. Çözüm (videoStitcher
+  finishVideo): ses süresi ölçülür, süre = max(video, 0.3 + ses + 0.7); fark varsa tpad=stop_mode=clone ile son kare
+  dondurulur (kapanış yazısı da bu sürede). videoPlan: 5 sn başına en fazla 10 kelime (12'den). Yerelde test: 5s+8s → 9s.
+  Yayında.
+- 18 Ara: mobilde "Videolarım"da videoya dokununca açılmıyordu (önizleme `hidden lg:block`). ContentPanel: PostDetail bileşeni
+  ayrıldı; lg altı ekranda dokununca tam ekran video penceresi (sesli, Kapat düğmesi). Masaüstü aynen (sessiz otomatik oynatma).
+  Yayında (ses uzatma ile aynı commit).

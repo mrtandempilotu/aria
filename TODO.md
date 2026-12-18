@@ -52,8 +52,10 @@
 - [x] Canlıda /api/health/video → ffmpeg/captions/fonts true (18 Ara)
 - [x] Canlı üretim AÇIK (18 Ara): anahtarlar Vercel'de, ARIA_LIVE_GENERATION=1, foto küçültme
 - [x] Canlıda ilk gerçek video testi — çalıştı
-- [x] Mobil stüdyo sekmeleri (Sohbet / Videolarım) — yayın + telefonda test bekliyor
+- [x] Mobil stüdyo sekmeleri (Sohbet / Videolarım) — yayında, telefonda test bekliyor
 - [ ] Kötüye kullanım önlemi: hoş geldin kredisini düşür / hesap başına günlük sınır / Supabase'de CAPTCHA (Attack Protection)
 - [ ] Supabase Auth Site URL → https://aria-sigma-bay.vercel.app
 - [ ] Ödeme sistemi (kredi satın alma) — iyzico/Stripe
 - [ ] Müzik türleri (başka gün) + müziği canlıya taşıma kararı (Suno şartları)
+
+- [x] Dış ses sonda kesilmesin: video son karede uzatılıyor (yayında)

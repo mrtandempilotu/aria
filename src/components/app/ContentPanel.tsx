@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, LayoutGrid, Play, Zap } from "lucide-react";
+import { CalendarDays, LayoutGrid, Play, X, Zap } from "lucide-react";
 import type { StudioPost } from "@/lib/studio/types";
 import { cn } from "@/lib/utils";
 
@@ -51,9 +51,36 @@ function PostTile({ post, active, onSelect }: { post: StudioPost; active: boolea
   );
 }
 
+/** Seçili gönderinin videosu, metni ve düğmeleri (masaüstünde yan panel, telefonda tam ekran). */
+function PostDetail({ post, className, videoClassName, muted = false }: { post: StudioPost; className?: string; videoClassName?: string; muted?: boolean }) {
+  return (
+    <div className={cn("overflow-hidden rounded-3xl bg-white", className)}>
+      {post.videoUrl ? (
+        <video key={post.videoUrl} src={post.videoUrl} poster={post.imageUrl} controls autoPlay muted={muted} playsInline loop className={cn("mx-auto block aspect-[9/16] max-h-[60vh] w-full bg-black object-contain", videoClassName)} />
+      ) : (
+        <div className="aspect-[4/5] bg-cover bg-center" style={post.imageUrl ? { backgroundImage: `url(${post.imageUrl})` } : { backgroundImage: "var(--brand-gradient)" }} />
+      )}
+      <div className="max-h-[40vh] overflow-y-auto p-5">
+        <p className="text-[15px] font-semibold">{post.title}</p>
+        <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed text-black/65">{post.caption}</p>
+        {post.hashtags && <p className="mt-2 text-[13px] text-[#e1306c]">{post.hashtags.join(" ")}</p>}
+        {post.videoUrl && (
+          <a href={post.videoUrl} target="_blank" rel="noreferrer" download className="mt-4 block w-full rounded-full border border-black/10 py-2.5 text-center text-sm font-semibold hover:bg-black/[0.03]">
+            Videoyu indir
+          </a>
+        )}
+        <button type="button" className="btn-brand mt-4 w-full rounded-full py-2.5 text-sm font-semibold">Paylaşımı Planla</button>
+      </div>
+    </div>
+  );
+}
+
 export function ContentPanel({ posts }: { posts: StudioPost[] }) {
   const [tab, setTab] = useState<Tab>("posts");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Telefonda yan panel yok: dokunulan video tam ekran açılır.
+  const [mobileOpenId, setMobileOpenId] = useState<string | null>(null);
+  const mobileOpen = posts.find((p) => p.id === mobileOpenId && p.status === "ready");
   const ready = posts.filter((p) => p.status === "ready");
   const selected = ready.find((p) => p.id === selectedId) ?? ready[0];
   const slots = Math.max(9, posts.length + (3 - (posts.length % 3)) % 3);
@@ -75,7 +102,10 @@ export function ContentPanel({ posts }: { posts: StudioPost[] }) {
               {Array.from({ length: slots }, (_, i) => {
                 const p = posts[i];
                 return p ? (
-                  <PostTile key={p.id} post={p} active={selected?.id === p.id} onSelect={() => setSelectedId(p.id)} />
+                  <PostTile key={p.id} post={p} active={selected?.id === p.id} onSelect={() => {
+                      setSelectedId(p.id);
+                      if (!window.matchMedia("(min-width: 1024px)").matches) setMobileOpenId(p.id);
+                    }} />
                 ) : (
                   <div key={`empty-${i}`} className="aspect-[4/5] rounded-xl bg-black/[0.03]" />
                 );
@@ -84,30 +114,24 @@ export function ContentPanel({ posts }: { posts: StudioPost[] }) {
           </div>
           <aside className="hidden lg:block">
             {selected ? (
-              <div className="sticky top-0 overflow-hidden rounded-3xl bg-white shadow-[0_10px_40px_rgba(0,0,0,0.08)]">
-                {selected.videoUrl ? (
-                  <video key={selected.videoUrl} src={selected.videoUrl} poster={selected.imageUrl} controls autoPlay muted loop playsInline className="mx-auto block aspect-[9/16] max-h-[60vh] w-full bg-black object-contain" />
-                ) : (
-                  <div className="aspect-[4/5] bg-cover bg-center" style={selected.imageUrl ? { backgroundImage: `url(${selected.imageUrl})` } : { backgroundImage: "var(--brand-gradient)" }} />
-                )}
-                <div className="max-h-[40vh] overflow-y-auto p-5">
-                  <p className="text-[15px] font-semibold">{selected.title}</p>
-                  <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed text-black/65">{selected.caption}</p>
-                  {selected.hashtags && <p className="mt-2 text-[13px] text-[#e1306c]">{selected.hashtags.join(" ")}</p>}
-                  {selected.videoUrl && (
-                    <a href={selected.videoUrl} target="_blank" rel="noreferrer" download className="mt-4 block w-full rounded-full border border-black/10 py-2.5 text-center text-sm font-semibold hover:bg-black/[0.03]">
-                      Videoyu indir
-                    </a>
-                  )}
-                  <button type="button" className="btn-brand mt-4 w-full rounded-full py-2.5 text-sm font-semibold">Paylaşımı Planla</button>
-                </div>
-              </div>
+              <PostDetail post={selected} muted className="sticky top-0 shadow-[0_10px_40px_rgba(0,0,0,0.08)]" />
             ) : (
               <div className="flex h-full min-h-[300px] items-center justify-center rounded-3xl border-2 border-dashed border-black/10 p-8 text-center text-[14px] text-black/45">
                 Gönderileriniz hazır olduğunda önizlemesi burada görünecek.
               </div>
             )}
           </aside>
+        </div>
+      )}
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/80 p-3 backdrop-blur-sm lg:hidden" role="dialog" aria-modal="true" aria-label={mobileOpen.title}>
+          <button type="button" onClick={() => setMobileOpenId(null)} className="ml-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white" aria-label="Kapat">
+            <X className="h-5 w-5" />
+          </button>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <PostDetail post={mobileOpen} videoClassName="max-h-[70dvh]" />
+          </div>
         </div>
       )}
 

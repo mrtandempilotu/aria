@@ -76,7 +76,7 @@ export const VideoPlanSchema = z.object({
   voiceover: z
     .string()
     .describe(
-      "İçerik dilinde: videonun arkasında okunacak reklam seslendirmesi (dış ses). Her 5 sn klip için en fazla 12 kelime; düz metin, emoji/hashtag yok.",
+      "İçerik dilinde: videonun arkasında okunacak reklam seslendirmesi (dış ses). Her 5 sn klip için en fazla 10 kelime; düz metin, emoji/hashtag yok.",
     ),
   title_text: z
     .string()
@@ -131,7 +131,7 @@ Sahne (scene, model_prompt, clip_prompts) kuralları:
 - Videoda kimse kameraya konuşmasın; ağız/dudak hareketiyle konuşma gösterme (ses arkadan dış ses olarak eklenecek). Bunu her klip isteminde "no one speaks to camera, no talking, mouths closed or natural" gibi açıkça belirt.
 - Gerçekçi ve sıcak bir ticari reklam havası ver; abartılı efekt kullanma.
 
-Seslendirme (voiceover) bir reklam spikerinin dış sesidir: sıcak, akıcı, kısa cümleler; işletmenin adını ve en güçlü özelliğini söylesin, harekete çağrıyla bitsin. Uzunluğu video süresine sığmalı (5 sn başına en fazla 12 kelime). Sayıları ve saatleri okunduğu gibi yaz (örn. "sabah ondan gece yarısına kadar").
+Seslendirme (voiceover) bir reklam spikerinin dış sesidir: sıcak, akıcı, kısa cümleler; işletmenin adını ve en güçlü özelliğini söylesin, harekete çağrıyla bitsin. Uzunluğu video süresine sığmalı (5 sn başına en fazla 10 kelime). Sayıları ve saatleri okunduğu gibi yaz (örn. "sabah ondan gece yarısına kadar").
 
 Paylaşım metni işletmenin yerine ve müşterisine hitap etsin, samimi ve kısa yazılsın; çeviri gibi değil, o dilde doğal yazılmış gibi olsun.
 İşletmenin anlatımında olmayan kampanya, indirim, ikram, fiyat, ödül veya iddia uydurma; yalnızca verilen bilgileri kullan.
