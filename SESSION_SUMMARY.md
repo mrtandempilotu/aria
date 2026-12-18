@@ -196,3 +196,9 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
 - 18 Ara: mobilde "Videolarım"da videoya dokununca açılmıyordu (önizleme `hidden lg:block`). ContentPanel: PostDetail bileşeni
   ayrıldı; lg altı ekranda dokununca tam ekran video penceresi (sesli, Kapat düğmesi). Masaüstü aynen (sessiz otomatik oynatma).
   Yayında (ses uzatma ile aynı commit).
+- 18 Ara: kullanıcı galeri EKRAN GÖRÜNTÜSÜ yükledi → saat çubuğu/tarih/beyaz bant/galeri düğmeleri videoya girdi.
+  src/lib/studio/screenshotCrop.ts (saf fonksiyon findPhotoRegion): yalnız oran ≥1.85 görüntülerde, renksiz ve seyrek
+  (arka plandan farklı piksel <%35) satır/sütunları kırpar; en uzun fotoğraf aralığı (%2 boşluk köprüsü); alan >%93 ya da
+  <%20 ise dokunmaz. shrinkImage.encode 180px kopyada algılayıp kaynak dikdörtgenle çizer.
+  Node testi: kullanıcının görüntüsü → y 0.22–0.81 (doğru, villa tek başına); mavi gökyüzlü dikey ve tam fotoğraf → null.
+  Risk: ekran oranında, beyaz/gri bulutlu gökyüzlü gerçek fotoğrafta gökyüzü kırpılabilir.

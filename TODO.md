@@ -59,3 +59,5 @@
 - [ ] Müzik türleri (başka gün) + müziği canlıya taşıma kararı (Suno şartları)
 
 - [x] Dış ses sonda kesilmesin: video son karede uzatılıyor (yayında)
+- [x] Ekran görüntüsü otomatik kırpma (telefon çubukları, beyaz bantlar) — yayında
+- [ ] Videonun üst/alt bulanık dolgusu: kırp-doldur / Higgsfield'da doğrudan 9:16 / düz renk (kullanıcı kararı)
