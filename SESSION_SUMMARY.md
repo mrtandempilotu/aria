@@ -202,3 +202,7 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
   <%20 ise dokunmaz. shrinkImage.encode 180px kopyada algılayıp kaynak dikdörtgenle çizer.
   Node testi: kullanıcının görüntüsü → y 0.22–0.81 (doğru, villa tek başına); mavi gökyüzlü dikey ve tam fotoğraf → null.
   Risk: ekran oranında, beyaz/gri bulutlu gökyüzlü gerçek fotoğrafta gökyüzü kırpılabilir.
+- 18 Ara: Instagram Reels'e göre çıktı: 1080×1920 (önceden 720×1280), lanczos ölçekleme. Klip bazlı çerçeve: genişlik/yükseklik
+  ≤ 0.8 (dik) → ortadan kırpıp ekranı doldur; daha geniş (yatay/kare) → bulanık arka plan (eski yöntem). Boyut ffmpeg -i
+  stderr'den (videoSize). Yazılar Reels güvenli alanında: başlık üstten %16 (ızgara 3:4 kırpması içinde), altyazı alttan %30,
+  iki yandan %12 (sağdaki düğme sütunu). Test (jiti ile gerçek stitchClips): dik dolduruyor, yatay bulanık, 6 sn → 4.8 sn.

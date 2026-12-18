@@ -34,8 +34,14 @@ export type MixJob = {
 const VALID_JOB_ID = /^[\w-]{8,64}$/;
 
 /** Çıktı biçimi: dikey 9:16 (Instagram Reels / TikTok / Shorts). */
-export const OUTPUT_WIDTH = 720;
-export const OUTPUT_HEIGHT = 1280;
+/** Instagram Reels önerilen boyutu (9:16, 1080×1920). */
+export const OUTPUT_WIDTH = 1080;
+export const OUTPUT_HEIGHT = 1920;
+/**
+ * Klip bu orandan (genişlik/yükseklik) dar ya da eşitse ekranı doldurur (kenarlar biraz kırpılır, ≤ %30).
+ * Daha genişse (yatay/kare) yarısı kesilmesin diye bulanık arka planla ortalanır.
+ */
+const FILL_MAX_ASPECT = 0.8;
 const inFlightStitches = new Map<string, Promise<string>>();
 
 function resolveSiteRoot(): string {
@@ -64,15 +70,26 @@ function resolveFfmpegBin(): string {
   return "ffmpeg";
 }
 
-/** Video süresi: ffprobe gerektirmeden ffmpeg'in "Duration:" satırından okunur. */
-async function videoDurationSeconds(file: string): Promise<number> {
-  let stderr = "";
+/** ffprobe gerektirmeden ffmpeg'in bilgi çıktısı (stderr). */
+async function ffmpegInfo(file: string): Promise<string> {
   try {
     await execFileAsync(resolveFfmpegBin(), ["-hide_banner", "-i", file]);
+    return "";
   } catch (error) {
     // Çıktı dosyası verilmediği için ffmpeg hata koduyla çıkar; bilgi stderr'de.
-    stderr = String((error as { stderr?: string }).stderr ?? "");
+    return String((error as { stderr?: string }).stderr ?? "");
   }
+}
+
+/** Videonun görüntü boyutu ("Video: ... 1280x720"); okunamazsa null. */
+async function videoSize(file: string): Promise<{ width: number; height: number } | null> {
+  const m = (await ffmpegInfo(file)).match(/Video:.*?\b(\d{2,5})x(\d{2,5})\b/);
+  return m ? { width: Number(m[1]), height: Number(m[2]) } : null;
+}
+
+/** Medya süresi: "Duration:" satırından okunur. */
+async function videoDurationSeconds(file: string): Promise<number> {
+  const stderr = await ffmpegInfo(file);
   const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
   const seconds = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : NaN;
   if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("Video süresi okunamadı.");
@@ -148,16 +165,26 @@ export async function stitchClips(
 
       const tempOut = path.join(workDir, "merged.mp4");
       const inputArgs = clipPaths.flatMap((file) => ["-i", file]);
-      // Dikey kareye sığmayan klipte siyah bant yerine aynı görüntünün bulanık hâli arka planı doldurur.
       const W = OUTPUT_WIDTH;
       const H = OUTPUT_HEIGHT;
-      const scales = clipPaths.map(
-        (_, i) =>
+      const sizes = await Promise.all(clipPaths.map((file) => videoSize(file)));
+      const scales = clipPaths.map((_, i) => {
+        const size = sizes[i];
+        // Dik klip: ekranı tamamen doldur (ortadan kırp) — Reels'te tam ekran görünür.
+        if (size && size.width / size.height <= FILL_MAX_ASPECT) {
+          return (
+            `[${i}:v]fps=30,setsar=1,scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,` +
+            `crop=${W}:${H},setsar=1,format=yuv420p[v${i}]`
+          );
+        }
+        // Yatay/kare klip: siyah bant yerine aynı görüntünün bulanık hâli arka planı doldurur.
+        return (
           `[${i}:v]fps=30,setsar=1,split=2[bg${i}][fg${i}];` +
           `[bg${i}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=20:2,eq=brightness=-0.08[bgb${i}];` +
-          `[fg${i}]scale=${W}:${H}:force_original_aspect_ratio=decrease[fgs${i}];` +
-          `[bgb${i}][fgs${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v${i}]`,
-      );
+          `[fg${i}]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos[fgs${i}];` +
+          `[bgb${i}][fgs${i}]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v${i}]`
+        );
+      });
       const filterComplex =
         clipPaths.length === 1
           ? `${scales[0].replace("[v0]", "[outv]")}`

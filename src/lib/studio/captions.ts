@@ -47,20 +47,24 @@ export function hasCaptions(input: CaptionInput): boolean {
 export function buildAss(input: CaptionInput): string {
   const { width, height, duration } = input;
   const font = captionFont();
-  // Dikeyde (9:16) yazılar genişliğe göre ölçeklenir; telefon arayüzünün üst/alt kısmından uzak durur.
+  // Dikeyde (9:16) yazılar Instagram Reels güvenli alanında durur:
+  //  - üst ~%13 kullanıcı adı/ses bilgisi; profil ızgarası da ortadaki 3:4'ü gösterir (üst/alt %12,5 kesilir) → başlık %16'da
+  //  - alt ~%25 açıklama metni ve düğmeler → konuşma altyazısı alttan %30'da
+  //  - sağda beğeni/yorum/paylaş sütunu → iki yandan %12 boşluk (yazı ortada kalır, düğmelerin altına girmez)
   const portrait = height > width;
   const scale = Math.min(width, height) / 720;
   const fs = (n: number) => Math.round(n * scale);
-  const captionMarginV = portrait ? Math.round(height * 0.22) : fs(46);
-  const titleMarginV = portrait ? Math.round(height * 0.12) : fs(70);
+  const captionMarginV = portrait ? Math.round(height * 0.3) : fs(46);
+  const titleMarginV = portrait ? Math.round(height * 0.16) : fs(70);
+  const sideMargin = portrait ? Math.round(width * 0.12) : 50;
   const sizes = portrait ? { caption: 50, title: 64, end: 46 } : { caption: 52, title: 76, end: 56 };
   const offset = input.voiceOffset ?? 0;
 
   // Renkler &HAABBGGRR. Altyazıda söylenen kelime sarı (Primary), henüz söylenmeyen beyaz (Secondary).
   const styles = [
-    `Style: Caption,${font},${fs(sizes.caption)},&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,${fs(4)},${fs(2)},2,50,50,${captionMarginV},1`,
-    `Style: Title,${font},${fs(sizes.title)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,1,0,1,${fs(5)},${fs(3)},8,50,50,${titleMarginV},1`,
-    `Style: End,${font},${fs(sizes.end)},&H00FFFFFF,&H00FFFFFF,&H96000000,&H96000000,-1,0,0,0,100,100,0,0,3,${fs(18)},0,5,50,50,0,1`,
+    `Style: Caption,${font},${fs(sizes.caption)},&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,${fs(4)},${fs(2)},2,${sideMargin},${sideMargin},${captionMarginV},1`,
+    `Style: Title,${font},${fs(sizes.title)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,1,0,1,${fs(5)},${fs(3)},8,${sideMargin},${sideMargin},${titleMarginV},1`,
+    `Style: End,${font},${fs(sizes.end)},&H00FFFFFF,&H00FFFFFF,&H96000000,&H96000000,-1,0,0,0,100,100,0,0,3,${fs(18)},0,5,${sideMargin},${sideMargin},0,1`,
   ];
 
   const events: string[] = [];

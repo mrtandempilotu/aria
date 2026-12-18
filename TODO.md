@@ -60,4 +60,5 @@
 
 - [x] Dış ses sonda kesilmesin: video son karede uzatılıyor (yayında)
 - [x] Ekran görüntüsü otomatik kırpma (telefon çubukları, beyaz bantlar) — yayında
-- [ ] Videonun üst/alt bulanık dolgusu: kırp-doldur / Higgsfield'da doğrudan 9:16 / düz renk (kullanıcı kararı)
+- [x] Dik klip tam ekran, yatay bulanık; 1080×1920; Reels güvenli alanı (yayında)
+- [ ] Premium: yatay fotoğraftan doğrudan 9:16 (Kling 2.6, ~2x maliyet) — ödeme sistemiyle birlikte
