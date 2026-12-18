@@ -48,4 +48,7 @@
 - [ ] Google ile giriş (isteğe bağlı), şifremi unuttum
 - [x] Depolama: videolar + iş kaydı Supabase'de (posts tablosu + gizli posts kovası), eski videolar stüdyoda listeleniyor
 - [ ] Gerçek bir videoyla uçtan uca test (Storage'a düşüyor mu, sayfa yenileyince görünüyor mu)
-- [ ] Sonraki: ffmpeg çözümü (Vercel'de yok), OFL font, müzik türleri (başka gün), Vercel env'leri, sonra canlı kilit
+- [x] ffmpeg-static + Montserrat (OFL) fontu (yerelde test edildi)
+- [ ] Canlıda /api/health/video → ffmpeg/captions/fonts true mu kontrol (deploy sonrası)
+- [ ] Canlıyı açmak için: Vercel'e ANTHROPIC_API_KEY, HIGGSFIELD anahtarları, ELEVENLABS_API_KEY + ARIA_LIVE_GENERATION=1 (kullanıcı kararı)
+- [ ] Müzik türleri (başka gün) + müziği canlıya taşıma kararı (Suno şartları)

@@ -161,3 +161,18 @@ Gallery and mockups are CSS-gradient placeholders; testimonials are labelled "Ö
 - Test (ücretsiz, örnek mp4 ile): post insert, iade kilidi (1. evet 2. hayır), upload 2.5MB, imzalı link 206 video/mp4,
   anon posts okuyamaz (42501), public link çalışmaz; test verisi silindi. Gerçek video ile uçtan uca test YAPILMADI.
 - Hâlâ eksik (canlı için): ffmpeg Vercel'de yok → birleştirme ayrı çözüm; OFL font; müzik dosyaları; Vercel env'leri.
+- 18 Ara: gerçek video uçtan uca ÇALIŞTI (posts ready, Storage 1.6MB, ledger +30/-10 → 20). Commit 0f0c64a → origin
+  (mrtandempilotu/aria). Vercel production env: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+  (sensitive) — `vercel env add` ile .env.local'den, değer gösterilmeden. `vercel deploy --prod` → canlıda /giris çalışıyor,
+  /app → /giris 307, video API kilitli. Kilit mesajı metni eski ("giriş ve kredi sistemi bekleniyor") — güncellenebilir.
+
+## 2026-12-18 — ffmpeg + font (canlıda birleştirme hazırlığı)
+- ffmpeg-static (GPL; sunucuda ayrı program olarak çalışır, dağıtım yok) yedek ikili: FFMPEG_PATH → C:\ffmpeg → ffmpeg-static → "ffmpeg".
+  ffprobe kaldırıldı: süre `ffmpeg -i` stderr "Duration:" satırından.
+- Font: assets/fonts/Montserrat-Black.ttf (+ExtraBold, OFL.txt) — JulietaUla/Montserrat resmi deposundan. captionFont varsayılanı
+  "Montserrat Black"; ass filtresi `:fontsdir=fonts` (fontlar çalışma klasörüne kopyalanır). Test: tüm Türkçe harfler doğru.
+- next.config.ts: serverExternalPackages ffmpeg-static; outputFileTracingIncludes /api/video/[id] ve /api/health/video için
+  ffmpeg, fonts, music.
+- /api/health/video → {ffmpeg, captions, fonts} (sadece evet/hayır). Yerelde üçü de true.
+- Kilit mesajı: "Video üretimi çok yakında açılıyor…".
+- Commit STAGED ama yapılmadı: auto mode commit+push+deploy adımını kullanıcı onayına bıraktı.

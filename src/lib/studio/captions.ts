@@ -18,7 +18,7 @@ export type CaptionInput = {
 
 /** Türkçe karakterleri (ç ğ ı ö ş ü) destekleyen kalın yazı tipi. ARIA_CAPTION_FONT ile değiştirilebilir. */
 export function captionFont(): string {
-  return process.env.ARIA_CAPTION_FONT?.trim() || "Segoe UI Black";
+  return process.env.ARIA_CAPTION_FONT?.trim() || "Montserrat Black";
 }
 
 const WORDS_PER_LINE = 3;

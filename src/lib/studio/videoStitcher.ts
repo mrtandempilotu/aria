@@ -1,9 +1,10 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import ffmpegStatic from "ffmpeg-static";
 import type { RequestStatus } from "@/lib/higgsfield/client";
 import { synthesizeSpeechWithTimestamps, ttsConfigured, type SpokenWord } from "@/lib/elevenlabs/client";
 import { buildAss, hasCaptions } from "@/lib/studio/captions";
@@ -57,28 +58,30 @@ function assertValidJobId(jobId: string): void {
 function resolveFfmpegBin(): string {
   if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
   const winDefault = "C:\\ffmpeg\\bin\\ffmpeg.exe";
-  return existsSync(winDefault) ? winDefault : "ffmpeg";
+  if (existsSync(winDefault)) return winDefault;
+  // Sunucuda (Vercel) pakete gömülü ffmpeg (ffmpeg-static; libass dahil).
+  if (ffmpegStatic && existsSync(ffmpegStatic)) return ffmpegStatic;
+  return "ffmpeg";
 }
 
-function resolveFfprobeBin(): string {
-  if (process.env.FFPROBE_PATH) return process.env.FFPROBE_PATH;
-  const winDefault = "C:\\ffmpeg\\bin\\ffprobe.exe";
-  return existsSync(winDefault) ? winDefault : "ffprobe";
-}
-
+/** Video süresi: ffprobe gerektirmeden ffmpeg'in "Duration:" satırından okunur. */
 async function videoDurationSeconds(file: string): Promise<number> {
-  const { stdout } = await execFileAsync(resolveFfprobeBin(), [
-    "-v",
-    "error",
-    "-show_entries",
-    "format=duration",
-    "-of",
-    "default=nw=1:nk=1",
-    file,
-  ]);
-  const seconds = Number.parseFloat(stdout.trim());
+  let stderr = "";
+  try {
+    await execFileAsync(resolveFfmpegBin(), ["-hide_banner", "-i", file]);
+  } catch (error) {
+    // Çıktı dosyası verilmediği için ffmpeg hata koduyla çıkar; bilgi stderr'de.
+    stderr = String((error as { stderr?: string }).stderr ?? "");
+  }
+  const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  const seconds = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : NaN;
   if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("Video süresi okunamadı.");
   return seconds;
+}
+
+/** Altyazı fontları (OFL lisanslı Montserrat) — her sunucuda aynı görünüm için pakete gömülü. */
+function fontsDir(): string {
+  return path.join(resolveSiteRoot(), "assets", "fonts");
 }
 
 export function mixVideoFilePath(jobId: string): string {
@@ -248,7 +251,19 @@ async function finishVideo(workDir: string, videoPath: string, opts: FinishOptio
     if (withText) {
       // ass dosyası çalışma klasöründe; ffmpeg'i oradan çalıştırınca Windows yol kaçışı gerekmez.
       await writeFile(path.join(workDir, "captions.ass"), buildAss(captionInput), "utf8");
-      filters.push("[0:v]ass=captions.ass[vout]");
+      // Fontları çalışma klasörüne kopyala: göreli "fonts" yolu her işletim sisteminde kaçışsız çalışır.
+      let fontsArg = "";
+      try {
+        const fontFiles = (await readdir(fontsDir())).filter((f) => /\.(ttf|otf)$/i.test(f));
+        if (fontFiles.length > 0) {
+          await mkdir(path.join(workDir, "fonts"), { recursive: true });
+          await Promise.all(fontFiles.map((f) => copyFile(path.join(fontsDir(), f), path.join(workDir, "fonts", f))));
+          fontsArg = ":fontsdir=fonts";
+        }
+      } catch {
+        // Font klasörü yoksa sistem fontlarıyla devam.
+      }
+      filters.push(`[0:v]ass=captions.ass${fontsArg}[vout]`);
     }
     if (voicePath) {
       filters.push(
